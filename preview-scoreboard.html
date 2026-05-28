@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CleanHUD — Scoreboard Preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ═══════════════════════════════════════════════
+   BODY — Battlefield background simulation
+═══════════════════════════════════════════════ */
+body {
+  background:
+    radial-gradient(ellipse at 20% 80%, rgba(80,60,30,0.35) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(30,50,80,0.30) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(20,28,20,0.60) 0%, transparent 70%),
+    linear-gradient(175deg, #3a4a5c 0%, #2a3340 25%, #1e2820 55%, #2c2415 80%, #1a1510 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  font-family: 'Rajdhani', sans-serif;
+  color: #dde3ed;
+  padding: 32px 0;
+  position: relative;
+}
+
+/* Scanline overlay trên toàn trang */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(0,0,0,0.07) 2px,
+    rgba(0,0,0,0.07) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* Noise grain overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  pointer-events: none;
+  z-index: 9998;
+}
+
+/* ═══════════════════════════════════════════════
+   SCOREBOARD SHELL
+═══════════════════════════════════════════════ */
+.scoreboard {
+  width: 980px;
+  position: relative;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.09);
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.25),
+    0 24px 60px rgba(0,0,0,0.45);
+  z-index: 1;
+}
+
+/* Corner bracket accents */
+.scoreboard::before,
+.scoreboard::after {
+  content: '';
+  position: absolute;
+  width: 20px; height: 20px;
+  border-color: rgba(255,255,255,0.22);
+  border-style: solid;
+  z-index: 2;
+  pointer-events: none;
+}
+.scoreboard::before { top: -1px; left: -1px;  border-width: 2px 0 0 2px; }
+.scoreboard::after  { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+/* ═══════════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════════ */
+.sb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  background: rgba(0,0,0,0.30);
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  backdrop-filter: blur(12px);
+}
+.sb-header-left { display: flex; align-items: center; gap: 10px; }
+
+.sb-map-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.88);
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.12);
+  padding: 3px 10px 2px;
+  border-radius: 2px;
+}
+.sb-mode {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.28);
+}
+.sb-header-right { display: flex; align-items: center; gap: 16px; }
+.sb-timer {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 18px;
+  color: rgba(255,255,255,0.5);
+  letter-spacing: 2px;
+}
+.sb-round {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.2);
+  border-left: 1px solid rgba(255,255,255,0.09);
+  padding-left: 16px;
+}
+
+/* ═══════════════════════════════════════════════
+   TICKET SECTION — redesigned
+═══════════════════════════════════════════════ */
+.sb-tickets {
+  display: flex;
+  align-items: center;
+  height: 72px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+  background: rgba(0,0,0,0.22);
+}
+
+/* Team glow strips */
+.sb-tickets::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0; width: 45%;
+  background: linear-gradient(90deg, rgba(41,98,162,0.18) 0%, transparent 100%);
+  pointer-events: none;
+}
+.sb-tickets::after {
+  content: '';
+  position: absolute;
+  right: 0; top: 0; bottom: 0; width: 45%;
+  background: linear-gradient(270deg, rgba(162,41,41,0.16) 0%, transparent 100%);
+  pointer-events: none;
+}
+
+.ticket-side {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 24px;
+  position: relative;
+  z-index: 1;
+}
+.ticket-side.ru { flex-direction: row-reverse; }
+
+.team-emblem { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.team-flag { font-size: 24px; line-height: 1; filter: drop-shadow(0 1px 4px rgba(0,0,0,0.5)); }
+.team-tag {
+  font-size: 8px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: rgba(255,255,255,0.28);
+}
+
+.team-data { display: flex; flex-direction: column; gap: 3px; }
+.ticket-side.ru .team-data { align-items: flex-end; }
+
+.team-fullname {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 2.5px; text-transform: uppercase;
+}
+.ticket-side.us .team-fullname { color: #7bbeff; }
+.ticket-side.ru .team-fullname { color: #ff8888; }
+
+.ticket-num-row { display: flex; align-items: baseline; gap: 5px; }
+.ticket-num {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 30px; line-height: 1; letter-spacing: 1px;
+  font-weight: 400;
+}
+.ticket-side.us .ticket-num { color: #b8d8ff; text-shadow: 0 0 20px rgba(74,158,255,0.35); }
+.ticket-side.ru .ticket-num { color: #ffbbbb; text-shadow: 0 0 20px rgba(255,80,80,0.30); }
+
+.ticket-label {
+  font-size: 9px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: rgba(255,255,255,0.2);
+  padding-bottom: 3px;
+}
+
+/* Center progress */
+.ticket-center {
+  width: 200px; flex-shrink: 0;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 6px;
+  position: relative; z-index: 1;
+}
+.ticket-vs-label {
+  font-size: 9px; font-weight: 700;
+  letter-spacing: 3px; text-transform: uppercase;
+  color: rgba(255,255,255,0.15);
+}
+
+/* Ticket bar */
+.ticket-bar-outer {
+  width: 100%; height: 6px;
+  background: rgba(0,0,0,0.35);
+  border-radius: 3px;
+  border: 1px solid rgba(255,255,255,0.06);
+  display: flex; overflow: hidden;
+  position: relative;
+}
+.ticket-fill-us {
+  height: 100%;
+  background: linear-gradient(90deg, #2a66b8, #5c9fe0);
+  border-radius: 3px 0 0 3px;
+  width: 61%;
+  position: relative;
+  box-shadow: 2px 0 8px rgba(74,158,255,0.5);
+}
+/* Animated shimmer trên fill */
+.ticket-fill-us::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -60%; width: 50%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  animation: shimmer 2.5s infinite;
+}
+@keyframes shimmer {
+  0%   { left: -60%; }
+  100% { left: 120%; }
+}
+.ticket-fill-ru {
+  height: 100%;
+  background: linear-gradient(90deg, #b83030, #e05c5c);
+  border-radius: 0 3px 3px 0;
+  flex: 1;
+  box-shadow: -2px 0 8px rgba(255,80,80,0.4);
+}
+
+.ticket-sub {
+  display: flex; width: 100%;
+  justify-content: space-between;
+}
+.ticket-sub span {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px; color: rgba(255,255,255,0.2);
+}
+
+/* ═══════════════════════════════════════════════
+   COLUMN HEADERS
+═══════════════════════════════════════════════ */
+.sb-col-headers {
+  display: flex;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  background: rgba(0,0,0,0.18);
+  backdrop-filter: blur(8px);
+}
+.col-hd {
+  flex: 1; display: flex; align-items: center;
+  padding: 5px 14px; gap: 0;
+}
+.col-hd.ru { padding-left: 14px; padding-right: 14px; }
+.col-hd + .col-hd { border-left: 1px solid rgba(255,255,255,0.05); }
+
+.ch {
+  font-size: 9px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: rgba(255,255,255,0.20); text-align: center;
+  flex-shrink: 0;
+}
+.ch.c-rank  { width: 28px; }
+.ch.c-name  { flex: 1; text-align: left; padding-left: 6px; }
+.ch.c-name-r{ flex: 1; text-align: right; padding-right: 6px; }
+.ch.c-score { width: 58px; }
+.ch.c-k     { width: 36px; }
+.ch.c-d     { width: 36px; }
+.ch.c-kd    { width: 46px; }
+.ch.c-ping  { width: 48px; }
+
+/* ═══════════════════════════════════════════════
+   PLAYER LISTS
+═══════════════════════════════════════════════ */
+.sb-body { display: flex; }
+
+.team-list { flex: 1; }
+.team-list + .team-list { border-left: 1px solid rgba(255,255,255,0.05); }
+
+/* ── Player row — Glassmorphism ── */
+.pr {
+  display: flex; align-items: center;
+  height: 33px; padding: 0 14px; gap: 0;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+  position: relative; cursor: default; user-select: none;
+  /* Glassmorphism base */
+  background: rgba(255,255,255,0.022);
+  backdrop-filter: blur(6px);
+  transition: background 0.14s, border-color 0.14s;
+}
+.pr::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+  pointer-events: none;
+}
+.pr:hover {
+  background: rgba(255,255,255,0.055);
+  border-bottom-color: rgba(255,255,255,0.06);
+}
+
+.team-list.ru .pr { padding-left: 14px; padding-right: 14px; }
+
+/* Rank highlights */
+.pr.rank-1 {
+  background: rgba(255,195,50,0.06);
+  border-bottom-color: rgba(255,195,50,0.08);
+}
+.pr.rank-1::after { background: linear-gradient(90deg, transparent, rgba(255,195,50,0.12), transparent); }
+.pr.rank-1:hover { background: rgba(255,195,50,0.10); }
+
+.pr.rank-2 { background: rgba(190,200,215,0.04); }
+.pr.rank-2:hover { background: rgba(190,200,215,0.07); }
+
+.pr.rank-3 { background: rgba(180,115,55,0.04); }
+.pr.rank-3:hover { background: rgba(180,115,55,0.07); }
+
+/* Local player */
+.pr.me {
+  background: rgba(255,215,60,0.07);
+  border-bottom-color: rgba(255,215,60,0.10);
+}
+.pr.me::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0; width: 2px;
+  background: linear-gradient(180deg, transparent, #ffd84a, transparent);
+}
+.team-list.ru .pr.me::before { left: 0; right: auto; }
+.pr.me::after { background: linear-gradient(90deg, transparent, rgba(255,215,60,0.10), transparent); }
+.pr.me:hover { background: rgba(255,215,60,0.12); }
+
+/* Dead */
+.pr.dead { opacity: 0.32; }
+
+/* ── Cells ── */
+.c { flex-shrink: 0; }
+
+.c-rank {
+  width: 28px; text-align: center;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px; color: rgba(255,255,255,0.22);
+}
+.pr.rank-1 .c-rank { color: #ffc83a; font-size: 11px; }
+.pr.rank-2 .c-rank { color: #b8c4d4; }
+.pr.rank-3 .c-rank { color: #c8905a; }
+
+.c-name {
+  flex: 1; padding: 0 8px 0 6px;
+  font-size: 13.5px; font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: rgba(255,255,255,0.80);
+}
+.team-list.ru .c-name { text-align: left; padding: 0 8px 0 6px; }
+.pr.me .c-name { color: #ffd84a; }
+
+.c-score {
+  width: 58px; text-align: center;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px; color: rgba(255,255,255,0.72);
+}
+.c-k {
+  width: 36px; text-align: center;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px; color: rgba(255,255,255,0.50);
+}
+.c-d {
+  width: 36px; text-align: center;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px; color: rgba(255,255,255,0.32);
+}
+.c-kd {
+  width: 46px; text-align: center;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px; color: rgba(255,255,255,0.26);
+}
+.c-ping {
+  width: 48px; text-align: center;
+}
+.ping {
+  display: inline-block;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px; min-width: 36px; text-align: center;
+  padding: 1px 5px; border-radius: 2px;
+}
+.ping.g { color: #6dcc88; background: rgba(109,204,136,0.10); border: 1px solid rgba(109,204,136,0.15); }
+.ping.m { color: #e8c060; background: rgba(232,192,96,0.10); border: 1px solid rgba(232,192,96,0.14); }
+.ping.b { color: #e87060; background: rgba(232,112,96,0.10); border: 1px solid rgba(232,112,96,0.14); }
+
+/* ═══════════════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════════════ */
+.sb-footer {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px;
+  background: rgba(0,0,0,0.25);
+  border-top: 1px solid rgba(255,255,255,0.06);
+  backdrop-filter: blur(10px);
+}
+.sb-footer-stats { display: flex; gap: 20px; }
+.footer-item { display: flex; align-items: center; gap: 6px; }
+.footer-label {
+  font-size: 9px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: rgba(255,255,255,0.16);
+}
+.footer-val {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px; color: rgba(255,255,255,0.38);
+}
+.sb-footer-hint {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 9px; letter-spacing: 1.5px;
+  text-transform: uppercase; color: rgba(255,255,255,0.12);
+}
+kbd {
+  display: inline-block;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px; color: rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 3px; padding: 1px 6px 0;
+}
+
+/* ═══════════════════════════════════════════════
+   PREVIEW LABEL
+═══════════════════════════════════════════════ */
+.preview-note {
+  margin-top: 14px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px; letter-spacing: 2px;
+  text-transform: uppercase; color: rgba(255,255,255,0.10);
+  transition: opacity 0.3s;
+}
+
+/* ═══════════════════════════════════════════════
+   TOGGLE HINT (center screen khi scoreboard ẩn)
+═══════════════════════════════════════════════ */
+.tab-hint {
+  position: fixed;
+  bottom: 28px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+  color: rgba(255,255,255,0.22);
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 100;
+}
+.tab-hint kbd {
+  font-size: 11px;
+  padding: 2px 10px 1px;
+  color: rgba(255,255,255,0.45);
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  letter-spacing: 1px;
+}
+.tab-hint.hidden { opacity: 0; }
+
+/* ═══════════════════════════════════════════════
+   SCOREBOARD WRAPPER — controls visibility
+═══════════════════════════════════════════════ */
+.sb-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* hidden state */
+  opacity: 0;
+  transform: translateY(-14px) scaleY(0.96);
+  transform-origin: top center;
+  pointer-events: none;
+  transition:
+    opacity  0.10s cubic-bezier(0.0, 0.0, 0.2, 1),
+    transform 0.12s cubic-bezier(0.0, 0.0, 0.2, 1);
+  will-change: opacity, transform;
+}
+.sb-wrap.visible {
+  opacity: 1;
+  transform: translateY(0) scaleY(1);
+  pointer-events: all;
+  /* mở nhanh — snap vào */
+  transition:
+    opacity  0.08s cubic-bezier(0.0, 0.0, 0.2, 1),
+    transform 0.10s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+/* ── Header snaps in ── */
+.sb-wrap .sb-header {
+  transition: transform 0.10s cubic-bezier(0.34, 1.45, 0.64, 1) 0.01s,
+              opacity  0.08s ease 0.01s;
+}
+.sb-wrap:not(.visible) .sb-header {
+  transform: translateY(-5px);
+  opacity: 0;
+}
+
+/* ── Tickets ── */
+.sb-wrap .sb-tickets {
+  transition: transform 0.11s cubic-bezier(0.34, 1.45, 0.64, 1) 0.02s,
+              opacity  0.08s ease 0.02s;
+}
+.sb-wrap:not(.visible) .sb-tickets {
+  transform: translateY(-5px);
+  opacity: 0;
+}
+
+/* ── Player rows — stagger nhanh ── */
+@keyframes row-in {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0);    }
+}
+@keyframes row-in-ru {
+  from { opacity: 0; transform: translateX(8px); }
+  to   { opacity: 1; transform: translateX(0);   }
+}
+
+.sb-wrap.visible .team-list.us .pr { animation: row-in 0.10s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sb-wrap.visible .team-list.ru .pr { animation: row-in-ru 0.10s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* stagger siết chặt — mỗi row cách nhau 18ms */
+.sb-wrap.visible .pr:nth-child(1)  { animation-delay: 0.03s; }
+.sb-wrap.visible .pr:nth-child(2)  { animation-delay: 0.05s; }
+.sb-wrap.visible .pr:nth-child(3)  { animation-delay: 0.07s; }
+.sb-wrap.visible .pr:nth-child(4)  { animation-delay: 0.09s; }
+.sb-wrap.visible .pr:nth-child(5)  { animation-delay: 0.11s; }
+.sb-wrap.visible .pr:nth-child(6)  { animation-delay: 0.13s; }
+.sb-wrap.visible .pr:nth-child(7)  { animation-delay: 0.15s; }
+.sb-wrap.visible .pr:nth-child(8)  { animation-delay: 0.17s; }
+.sb-wrap.visible .pr:nth-child(9)  { animation-delay: 0.19s; }
+.sb-wrap.visible .pr:nth-child(10) { animation-delay: 0.21s; }
+
+/* ── Ticket shimmer chỉ chạy khi visible ── */
+.sb-wrap:not(.visible) .ticket-fill-us::after { animation: none; }
+
+/* ── Footer ── */
+.sb-wrap .sb-footer {
+  transition: transform 0.10s cubic-bezier(0.34, 1.45, 0.64, 1) 0.04s,
+              opacity  0.08s ease 0.04s;
+}
+.sb-wrap:not(.visible) .sb-footer {
+  transform: translateY(4px);
+  opacity: 0;
+}
+
+/* preview note ẩn khi scoreboard mở */
+.sb-wrap.visible ~ .preview-note { opacity: 0; }
+</style>
+</head>
+<body>
+
+<div class="sb-wrap" id="sbWrap">
+<div class="scoreboard">
+
+  <!-- HEADER -->
+  <div class="sb-header">
+    <div class="sb-header-left">
+      <span class="sb-map-badge">Operation Métro</span>
+      <span class="sb-mode">Conquest Large</span>
+    </div>
+    <div class="sb-header-right">
+      <span class="sb-timer">14:32</span>
+      <span class="sb-round">Round &nbsp;1 / 2</span>
+    </div>
+  </div>
+
+  <!-- TICKETS -->
+  <div class="sb-tickets">
+    <div class="ticket-side us">
+      <div class="team-emblem">
+        <span class="team-flag">🇺🇸</span>
+        <span class="team-tag">US</span>
+      </div>
+      <div class="team-data">
+        <span class="team-fullname">US Army</span>
+        <div class="ticket-num-row">
+          <span class="ticket-num">148</span>
+          <span class="ticket-label">tickets</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ticket-center">
+      <span class="ticket-vs-label">Tickets</span>
+      <div class="ticket-bar-outer">
+        <div class="ticket-fill-us"></div>
+        <div class="ticket-fill-ru"></div>
+      </div>
+      <div class="ticket-sub">
+        <span>61%</span>
+        <span>39%</span>
+      </div>
+    </div>
+
+    <div class="ticket-side ru">
+      <div class="team-emblem">
+        <span class="team-flag">🇷🇺</span>
+        <span class="team-tag">RU</span>
+      </div>
+      <div class="team-data">
+        <span class="team-fullname">Russian Army</span>
+        <div class="ticket-num-row">
+          <span class="ticket-num">94</span>
+          <span class="ticket-label">tickets</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COL HEADERS -->
+  <div class="sb-col-headers">
+    <div class="col-hd us">
+      <div class="ch c-rank">#</div>
+      <div class="ch c-name">Name</div>
+      <div class="ch c-score">Score</div>
+      <div class="ch c-k">K</div>
+      <div class="ch c-d">D</div>
+      <div class="ch c-kd">K/D</div>
+      <div class="ch c-ping">Ping</div>
+    </div>
+    <div class="col-hd ru">
+      <div class="ch c-rank">#</div>
+      <div class="ch c-name">Name</div>
+      <div class="ch c-score">Score</div>
+      <div class="ch c-k">K</div>
+      <div class="ch c-d">D</div>
+      <div class="ch c-kd">K/D</div>
+      <div class="ch c-ping">Ping</div>
+    </div>
+  </div>
+
+  <!-- PLAYERS -->
+  <div class="sb-body">
+
+    <!-- US -->
+    <div class="team-list us">
+      <div class="pr rank-1 me">
+        <div class="c c-rank">1</div>
+        <div class="c c-name">► YourName_VN</div>
+        <div class="c c-score">3850</div>
+        <div class="c c-k">18</div>
+        <div class="c c-d">4</div>
+        <div class="c c-kd">4.50</div>
+        <div class="c c-ping"><span class="ping g">32</span></div>
+      </div>
+      <div class="pr rank-2">
+        <div class="c c-rank">2</div>
+        <div class="c c-name">TankCommander_X</div>
+        <div class="c c-score">3100</div>
+        <div class="c c-k">14</div>
+        <div class="c c-d">5</div>
+        <div class="c c-kd">2.80</div>
+        <div class="c c-ping"><span class="ping g">28</span></div>
+      </div>
+      <div class="pr rank-3">
+        <div class="c c-rank">3</div>
+        <div class="c c-name">MedicRush</div>
+        <div class="c c-score">2880</div>
+        <div class="c c-k">6</div>
+        <div class="c c-d">6</div>
+        <div class="c c-kd">1.00</div>
+        <div class="c c-ping"><span class="ping g">51</span></div>
+      </div>
+      <div class="pr">
+        <div class="c c-rank">4</div>
+        <div class="c c-name">SnipeKing_47</div>
+        <div class="c c-score">2610</div>
+        <div class="c c-k">12</div>
+        <div class="c c-d">7</div>
+        <div class="c c-kd">1.71</div>
+        <div class="c c-ping"><span class="ping g">44</span></div>
+      </div>
+      <div class="pr">
+        <div class="c c-rank">5</div>
+        <div class="c c-name">SgtFoxtrot</div>
+        <div class="c c-score">1920</div>
+        <div class="c c-k">8</div>
+        <div class="c c-d">9</div>
+        <div class="c c-kd">0.89</div>
+        <div class="c c-ping"><span class="ping m">88</span></div>
+      </div>
+      <div class="pr">
+        <div class="c c-rank">6</div>
+        <div class="c c-name">EngineerPro</div>
+        <div class="c c-score">1740</div>
+        <div class="c c-k">7</div>
+        <div class="c c-d">8</div>
+        <div class="c c-kd">0.88</div>
+        <div class="c c-ping"><span class="ping m">76</span></div>
+      </div>
+      <div class="pr">
+        <div class="c c-rank">7</div>
+        <div class="c c-name">ReconEagle</div>
+        <div class="c c-score">1200</div>
+        <div class="c c-k">5</div>
+        <div class="c c-d">10</div>
+        <div class="c c-kd">0.50</div>
+        <div class="c c-ping"><span class="ping b">145</span></div>
+      </div>
+      <div class="pr dead">
+        <div class="c c-rank">8</div>
+        <div class="c c-name">CmdrBravo9</div>
+        <div class="c c-score">980</div>
+        <div class="c c-k">3</div>
+        <div class="c c-d">11</div>
+        <div class="c c-kd">0.27</div>
+        <div class="c c-ping"><span class="ping m">102</span></div>
+      </div>
+      <div class="pr">
+        <div class="c c-rank">9</div>
+        <div class="c c-name">LoneWolf_2024</div>
+        <div class="c c-score">560</div>
+        <div class="c c-k">2</div>
+        <div class="c c-d">5</div>
+        <div class="c c-kd">0.40</div>
+        <div class="c c-ping"><span class="ping m">95</span></div>
+      </div>
+      <div class="pr dead">
+        <div class="c c-rank">10</div>
+        <div class="c c-name">RandomGuy99</div>
+        <div class="c c-score">420</div>
+        <div class="c c-k">1</div>
+        <div class="c c-d">7</div>
+        <div class="c c-kd">0.14</div>
+        <div class="c c-ping"><span class="ping b">210</span></div>
+      </div>
+    </div>
+
+    <!-- RU -->
+    <div class="team-list ru">
+      <div class="pr rank-1">
+        <div class="c c-rank">1</div>
+        <div class="c c-name">DmitriKorolev</div>
+        <div class="c c-score">4200</div>
+        <div class="c c-k">21</div>
+        <div class="c c-d">3</div>
+        <div class="c c-kd">7.00</div>
+        <div class="c c-ping"><span class="ping g">38</span></div>
+      </div>
+      <div class="pr rank-2">
+        <div class="c c-rank">2</div>
+        <div class="c c-name">SiberianSniper</div>
+        <div class="c c-score">2950</div>
+        <div class="c c-k">15</div>
+        <div class="c c-d">6</div>
+        <div class="c c-kd">2.50</div>
+        <div class="c c-ping"><span class="ping g">42</span></div>
+      </div>
+      <div class="pr rank-3">
+        <div class="c c-rank">3</div>
+        <div class="c c-name">NikolaiMedic</div>
+        <div class="c c-score">2400</div>
+        <div class="c c-k">4</div>
+        <div class="c c-d">7</div>
+        <div class="c c-kd">0.57</div>
+        <div class="c c-ping"><span class="ping g">61</span></div>
+      </div>
+      <div class="pr">
+        <div class="c c-rank">4</div>
+        <div class="c c-name">VolkovAssault</div>
+        <div class="c c-score">2300</div>
+        <div class="c c-k">10</div>
+        <div class="c c-d">8</div>
+        <div class="c c-kd">1.25</div>
+        <div class="c c-ping"><span class="ping g">55</span></div>
+      </div>
+      <div class="pr">
+        <div class="c c-rank">5</div>
+        <div class="c c-name">ArmorKing_RU</div>
+        <div class="c c-score">2050</div>
+        <div class="c c-k">9</div>
+        <div class="c c-d">9</div>
+        <div class="c c-kd">1.00</div>
+        <div class="c c-ping"><span class="ping m">78</span></div>
+      </div>
+      <div class="pr">
+        <div class="c c-rank">6</div>
+        <div class="c c-name">RedBear_88</div>
+        <div class="c c-score">1680</div>
+        <div class="c c-k">7</div>
+        <div class="c c-d">10</div>
+        <div class="c c-kd">0.70</div>
+        <div class="c c-ping"><span class="ping m">113</span></div>
+      </div>
+      <div class="pr">
+        <div class="c c-rank">7</div>
+        <div class="c c-name">Иванов_пехота</div>
+        <div class="c c-score">710</div>
+        <div class="c c-k">3</div>
+        <div class="c c-d">6</div>
+        <div class="c c-kd">0.50</div>
+        <div class="c c-ping"><span class="ping m">90</span></div>
+      </div>
+      <div class="pr dead">
+        <div class="c c-rank">8</div>
+        <div class="c c-name">TroopPrivate</div>
+        <div class="c c-score">390</div>
+        <div class="c c-k">1</div>
+        <div class="c c-d">12</div>
+        <div class="c c-kd">0.08</div>
+        <div class="c c-ping"><span class="ping b">198</span></div>
+      </div>
+      <div class="pr dead">
+        <div class="c c-rank">9</div>
+        <div class="c c-name">Soldat_novice</div>
+        <div class="c c-score">180</div>
+        <div class="c c-k">0</div>
+        <div class="c c-d">9</div>
+        <div class="c c-kd">0.00</div>
+        <div class="c c-ping"><span class="ping b">222</span></div>
+      </div>
+    </div>
+
+  </div><!-- /sb-body -->
+
+  <!-- FOOTER -->
+  <div class="sb-footer">
+    <div class="sb-footer-stats">
+      <div class="footer-item">
+        <span class="footer-label">Players</span>
+        <span class="footer-val">19 / 32</span>
+      </div>
+      <div class="footer-item">
+        <span class="footer-label">Server</span>
+        <span class="footer-val">VU Public #3 — 64Hz</span>
+      </div>
+    </div>
+    <div class="sb-footer-hint">
+      <kbd>TAB</kbd> Hold to view
+      <span style="color:rgba(255,255,255,0.07)">·</span>
+      <kbd>ESC</kbd> Close
+    </div>
+  </div>
+
+</div><!-- /scoreboard -->
+</div><!-- /sb-wrap -->
+
+<div class="tab-hint" id="tabHint">
+  <kbd>TAB</kbd> <span>hold to view scoreboard</span>
+</div>
+
+<div class="preview-note">CleanHUD · Scoreboard Preview v0.4</div>
+
+<script>
+  const wrap = document.getElementById('sbWrap');
+  const hint = document.getElementById('tabHint');
+  let tabDown = false;
+
+  function show() {
+    wrap.classList.add('visible');
+    hint.classList.add('hidden');
+  }
+  function hide() {
+    wrap.classList.remove('visible');
+    hint.classList.remove('hidden');
+  }
+
+  /* ── TAB hold như BF3 gốc ── */
+  document.addEventListener('keydown', function(e) {
+    if (e.code === 'Tab' && !tabDown) {
+      e.preventDefault();
+      tabDown = true;
+      show();
+    }
+  });
+  document.addEventListener('keyup', function(e) {
+    if (e.code === 'Tab') {
+      e.preventDefault();
+      tabDown = false;
+      hide();
+    }
+  });
+
+  /* ── Click để toggle (tiện cho preview) ── */
+  document.addEventListener('click', function() {
+    if (wrap.classList.contains('visible')) {
+      hide();
+    } else {
+      show();
+    }
+  });
+
+  /* ── ESC để đóng ── */
+  document.addEventListener('keydown', function(e) {
+    if (e.code === 'Escape') hide();
+  });
+</script>
+
+</body>
+</html>

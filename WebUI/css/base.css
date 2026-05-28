@@ -1,0 +1,55 @@
+/* ════════════════════════════════════════════
+   CleanHUD — Base / Reset
+   Gameface constraints:
+     ❌ No CSS Grid, no display:inline-block
+     ❌ No CSS variables inside shorthand
+     ❌ No :nth-last-child
+     ✅ Flexbox, vh units, CSS variables (riêng từng property)
+════════════════════════════════════════════ */
+
+/* Fonts — cần file .ttf trong assets/fonts/
+   Download:
+     Rajdhani     → https://fonts.google.com/specimen/Rajdhani
+     ShareTechMono→ https://fonts.google.com/specimen/Share+Tech+Mono */
+@font-face {
+  font-family: 'Rajdhani';
+  src: url('../assets/fonts/Rajdhani-Regular.ttf') format('truetype');
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Rajdhani';
+  src: url('../assets/fonts/Rajdhani-Medium.ttf') format('truetype');
+  font-weight: 500;
+}
+@font-face {
+  font-family: 'Rajdhani';
+  src: url('../assets/fonts/Rajdhani-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+}
+@font-face {
+  font-family: 'Rajdhani';
+  src: url('../assets/fonts/Rajdhani-Bold.ttf') format('truetype');
+  font-weight: 700;
+}
+@font-face {
+  font-family: 'ShareTechMono';
+  src: url('../assets/fonts/ShareTechMono-Regular.ttf') format('truetype');
+  font-weight: 400;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: 'Rajdhani', sans-serif;
+  color: #dde3ed;
+  /* Chặn text selection trong game */
+  user-select: none;
+}

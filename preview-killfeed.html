@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CleanHUD — Kill Feed Preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════
+   RESET
+═══════════════════════════════════════════════ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ═══════════════════════════════════════════════
+   BODY — Battlefield background simulation
+═══════════════════════════════════════════════ */
+body {
+  background:
+    radial-gradient(ellipse at 20% 80%, rgba(80,60,30,0.35) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(30,50,80,0.30) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(20,28,20,0.60) 0%, transparent 70%),
+    linear-gradient(175deg, #3a4a5c 0%, #2a3340 25%, #1e2820 55%, #2c2415 80%, #1a1510 100%);
+  min-height: 100vh;
+  font-family: 'Rajdhani', sans-serif;
+  color: #dde3ed;
+  overflow: hidden;
+  position: relative;
+  user-select: none;
+}
+
+/* Scanline overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px, transparent 2px,
+    rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ═══════════════════════════════════════════════
+   FAKE HUD ELEMENTS — context cho kill feed
+═══════════════════════════════════════════════ */
+
+/* Crosshair giả */
+.fake-crosshair {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 20px; height: 20px;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0.55;
+}
+.fake-crosshair::before,
+.fake-crosshair::after {
+  content: '';
+  position: absolute;
+  background: rgba(255,255,255,0.7);
+}
+.fake-crosshair::before {
+  width: 1px; height: 14px;
+  top: 3px; left: 50%;
+  transform: translateX(-50%);
+}
+.fake-crosshair::after {
+  width: 14px; height: 1px;
+  left: 3px; top: 50%;
+  transform: translateY(-50%);
+}
+
+/* ── BOTTOM-LEFT: Minimap + Squad ── */
+.fake-bottom-left {
+  position: fixed;
+  bottom: 20px; left: 20px;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0.60;
+}
+
+/* Minimap giả */
+.fake-minimap {
+  width: 130px; height: 130px;
+  border-radius: 3px;
+  background: rgba(0,0,0,0.42);
+  border: 1px solid rgba(255,255,255,0.09);
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+}
+.fake-minimap::before {
+  content: 'METRO';
+  position: absolute;
+  top: 6px; left: 50%;
+  transform: translateX(-50%);
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: rgba(255,255,255,0.10);
+}
+/* Compass — top center */
+.fake-minimap::after {
+  content: 'N';
+  position: absolute;
+  top: 5px; right: 7px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 8px;
+  color: rgba(255,255,255,0.20);
+}
+
+/* Dots on minimap */
+.mm-dot {
+  position: absolute;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+}
+.mm-dot.me  { background: #ffd84a; box-shadow: 0 0 4px rgba(255,216,74,0.7); top: 65px; left: 62px; }
+.mm-dot.us1 { background: #5c9fe0; top: 38px; left: 48px; }
+.mm-dot.us2 { background: #5c9fe0; top: 88px; left: 72px; }
+.mm-dot.ru1 { background: #e05c5c; top: 28px; left: 95px; }
+.mm-dot.ru2 { background: #e05c5c; top: 58px; left: 105px; }
+.mm-dot.ru3 { background: #e05c5c; top: 78px; left: 88px; }
+
+/* Squad list giả */
+.fake-squad {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 3px;
+}
+.squad-header {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.18);
+  margin-bottom: 5px;
+}
+.squad-member {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+}
+.squad-icon {
+  width: 14px; height: 14px;
+  border-radius: 2px;
+  background: rgba(74,158,255,0.15);
+  border: 1px solid rgba(74,158,255,0.20);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.squad-icon.me-icon {
+  background: rgba(255,216,74,0.15);
+  border-color: rgba(255,216,74,0.25);
+}
+.squad-icon-dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: rgba(74,158,255,0.70);
+}
+.squad-icon.me-icon .squad-icon-dot {
+  background: #ffd84a;
+}
+/* Leader star */
+.squad-star {
+  font-size: 7px;
+  color: rgba(255,216,74,0.60);
+  line-height: 1;
+}
+.squad-name {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: rgba(255,255,255,0.60);
+  white-space: nowrap;
+}
+.squad-name.me-name { color: #ffd84a; }
+/* HP bar nhỏ dưới tên squad member */
+.squad-hp {
+  width: 36px; height: 2px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 1px;
+  overflow: hidden;
+  margin-left: auto;
+}
+.squad-hp-fill {
+  height: 100%;
+  border-radius: 1px;
+  background: #3ec86b;
+}
+.squad-hp-fill.low { background: #e87060; }
+.squad-hp-fill.med { background: #e8c060; }
+
+/* ── BOTTOM-RIGHT: Ammo (trên) + HP bar (dưới) ── */
+.fake-bottom-right {
+  position: fixed;
+  bottom: 20px; right: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0.70;
+}
+
+/* ══ AMMO BLOCK — badge bao toàn bộ section ══ */
+.fake-ammo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  background: rgba(0,0,0,0.42);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 3px;
+  padding: 10px 14px 10px 20px;
+  position: relative;
+  /* corner accent top-left */
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+}
+/* Corner bracket top-left */
+.fake-ammo::before {
+  content: '';
+  position: absolute;
+  top: -1px; left: -1px;
+  width: 8px; height: 8px;
+  border-top: 2px solid rgba(255,255,255,0.18);
+  border-left: 2px solid rgba(255,255,255,0.18);
+  border-radius: 1px 0 0 0;
+}
+
+/* Label tên weapon — nhỏ, trên cùng */
+.fake-ammo-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.28);
+}
+
+/* Số đạn */
+.fake-ammo-row {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0;
+}
+.fake-ammo-main {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 48px;
+  color: rgba(255,255,255,0.90);
+  letter-spacing: -1px;
+  line-height: 1;
+}
+.fake-ammo-sep {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 18px;
+  color: rgba(255,255,255,0.15);
+  padding: 0 6px 5px;
+}
+.fake-ammo-reserve {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 20px;
+  color: rgba(255,255,255,0.28);
+  letter-spacing: 0;
+  padding-bottom: 5px;
+}
+
+/* ══ HP BLOCK — badge bao toàn bộ section ══ */
+.fake-hp {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  background: rgba(0,0,0,0.35);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 3px;
+  padding: 8px 14px 8px 20px;
+  position: relative;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+}
+/* Corner bracket top-left */
+.fake-hp::before {
+  content: '';
+  position: absolute;
+  top: -1px; left: -1px;
+  width: 6px; height: 6px;
+  border-top: 2px solid rgba(255,255,255,0.12);
+  border-left: 2px solid rgba(255,255,255,0.12);
+  border-radius: 1px 0 0 0;
+}
+
+.fake-hp-top-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.fake-hp-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.22);
+}
+.fake-hp-num {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 18px;
+  color: rgba(255,255,255,0.60);
+  letter-spacing: 1px;
+  line-height: 1;
+}
+.fake-hp-bar {
+  width: 140px;
+  height: 3px;
+  background: rgba(255,255,255,0.07);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.fake-hp-fill {
+  height: 100%;
+  width: 73%;
+  background: linear-gradient(90deg, #3ec86b, #5cdd85);
+  border-radius: 1px;
+  box-shadow: 1px 0 6px rgba(62,200,107,0.40);
+}
+
+/* ═══════════════════════════════════════════════
+   KILL FEED CONTAINER
+═══════════════════════════════════════════════ */
+#killfeed {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  z-index: 100;
+  pointer-events: none;
+  /* entries đẩy xuống khi có thêm */
+}
+
+/* ═══════════════════════════════════════════════
+   KILL ENTRY
+═══════════════════════════════════════════════ */
+.kf-entry {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 30px;
+  padding: 0 10px 0 0;
+  background: rgba(0, 0, 0, 0.92);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-left: none;
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+  max-width: 400px;
+  min-width: 200px;
+  /* Animation state: slide in */
+  animation: kf-slide-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Align to right */
+  align-self: flex-end;
+}
+
+/* Corner accent top-right */
+.kf-entry::after {
+  content: '';
+  position: absolute;
+  top: 0; right: 0;
+  width: 8px; height: 1px;
+  background: rgba(255,255,255,0.12);
+  pointer-events: none;
+}
+
+/* Accent bar — left edge */
+.kf-accent {
+  width: 2px;
+  height: 100%;
+  flex-shrink: 0;
+  background: rgba(255,255,255,0.18);
+}
+
+/* Inner content */
+.kf-inner {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0;
+  padding: 0 0 0 9px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Names */
+.kf-killer,
+.kf-victim {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: rgba(255,255,255,0.80);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 130px;
+}
+
+/* Weapon separator area */
+.kf-weapon-wrap {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  flex-shrink: 0;
+}
+.kf-sep {
+  font-size: 9px;
+  color: rgba(255,255,255,0.15);
+  line-height: 1;
+}
+.kf-weapon {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  color: #ffffff;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+/* HS Badge */
+.kf-hs {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #ffffff;
+  background: rgba(232,80,64,0.65);
+  border: 1px solid rgba(232,80,64,0.9);
+  border-radius: 2px;
+  padding: 1px 5px 0;
+  margin-left: 6px;
+  flex-shrink: 0;
+  display: none;
+}
+
+/* TK Badge */
+.kf-tk {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 8.5px;
+  letter-spacing: 1px;
+  color: #e8a040;
+  background: rgba(232,160,64,0.12);
+  border: 1px solid rgba(232,160,64,0.25);
+  border-radius: 2px;
+  padding: 1px 5px 0;
+  margin-left: 6px;
+  flex-shrink: 0;
+  display: none;
+}
+
+/* Suicide / icon */
+.kf-suicide-icon {
+  font-size: 13px;
+  margin-right: 5px;
+  display: none;
+}
+
+/* ── State: normal kill ── */
+/* default */
+
+/* ── State: me kill (I am the killer) ── */
+.kf-entry.me-kill .kf-accent {
+  background: #ffd84a;
+  box-shadow: 0 0 6px rgba(255,216,74,0.6);
+}
+.kf-entry.me-kill {
+  background: rgba(255,216,74,0.06);
+  border-color: rgba(255,216,74,0.10);
+}
+.kf-entry.me-kill .kf-killer {
+  color: #ffd84a;
+}
+.kf-entry.me-kill .kf-weapon {
+  color: #ffd84a;
+}
+.kf-entry.me-kill {
+  background: rgba(255,216,74,0.06);
+  border-color: rgba(255,216,74,0.10);
+}
+.kf-entry.me-kill .kf-killer {
+  color: #ffd84a;
+}
+.kf-entry.me-kill .kf-weapon {
+  color: #ffd84a;
+}
+
+/* ── State: I died (I am the victim) ── */
+.kf-entry.me-dead .kf-accent {
+  background: #e85040;
+  box-shadow: 0 0 6px rgba(232,80,64,0.55);
+}
+.kf-entry.me-dead {
+  background: rgba(232,80,64,0.09);
+  border-color: rgba(232,80,64,0.12);
+}
+.kf-entry.me-dead .kf-victim {
+  color: #ff8070;
+}
+
+/* ── State: headshot ── */
+.kf-entry.headshot .kf-hs { display: block; }
+.kf-entry.headshot .kf-victim { color: rgba(255,255,255,0.65); }
+
+/* ── State: headshot — all headshots same style (white on red) ── */
+
+/* ── State: teamkill ── */
+.kf-entry.teamkill .kf-accent {
+  background: #e8a040;
+}
+.kf-entry.teamkill {
+  background: rgba(232,160,64,0.06);
+}
+.kf-entry.teamkill .kf-killer {
+  color: #e8a040;
+}
+.kf-entry.teamkill .kf-tk { display: block; }
+
+/* ── State: suicide ── */
+.kf-entry.suicide .kf-accent {
+  background: rgba(255,255,255,0.10);
+}
+.kf-entry.suicide .kf-suicide-icon { display: block; }
+.kf-entry.suicide .kf-weapon-wrap { display: none; }
+.kf-entry.suicide .kf-victim-wrap { display: none; }
+
+/* ── State: fading out ── */
+.kf-entry.kf-fadeout {
+  animation: kf-slide-out 0.35s cubic-bezier(0.55, 0, 1, 0.45) both !important;
+}
+
+/* ═══════════════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════════════ */
+@keyframes kf-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+    max-height: 0;
+    margin-bottom: -3px;
+  }
+  40% {
+    max-height: 30px;
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+    max-height: 30px;
+  }
+}
+
+@keyframes kf-slide-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+    max-height: 30px;
+    margin-bottom: 0;
+  }
+  60% {
+    max-height: 30px;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(32px);
+    max-height: 0;
+    margin-bottom: -3px;
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   CONTROLS PANEL — preview only
+   Nằm ở center, cao hơn HUD để không che
+═══════════════════════════════════════════════ */
+.controls {
+  position: fixed;
+  bottom: 175px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  z-index: 200;
+}
+
+.controls-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.18);
+}
+
+.controls-row {
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.btn {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 3px;
+  padding: 6px 14px 5px;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.85);
+  border-color: rgba(255,255,255,0.18);
+}
+.btn:active {
+  background: rgba(255,255,255,0.16);
+  transform: scale(0.97);
+}
+
+/* Btn variants */
+.btn.gold {
+  color: #ffd84a;
+  background: rgba(255,216,74,0.08);
+  border-color: rgba(255,216,74,0.18);
+}
+.btn.gold:hover {
+  background: rgba(255,216,74,0.14);
+  border-color: rgba(255,216,74,0.28);
+}
+.btn.red {
+  color: #ff8070;
+  background: rgba(232,80,64,0.08);
+  border-color: rgba(232,80,64,0.18);
+}
+.btn.red:hover {
+  background: rgba(232,80,64,0.14);
+  border-color: rgba(232,80,64,0.28);
+}
+.btn.orange {
+  color: #e8a040;
+  background: rgba(232,160,64,0.08);
+  border-color: rgba(232,160,64,0.18);
+}
+.btn.orange:hover {
+  background: rgba(232,160,64,0.14);
+}
+.btn.clear {
+  color: rgba(255,255,255,0.25);
+  background: rgba(0,0,0,0.20);
+  border-color: rgba(255,255,255,0.06);
+}
+
+/* ═══════════════════════════════════════════════
+   TOP-RIGHT CORNER INFO
+═══════════════════════════════════════════════ */
+.preview-label {
+  position: fixed;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.10);
+  pointer-events: none;
+  z-index: 50;
+}
+
+
+</style>
+</head>
+<body>
+
+<!-- Preview label -->
+<div class="preview-label">CleanHUD · Kill Feed Preview v0.2</div>
+
+<!-- Fake crosshair -->
+<div class="fake-crosshair"></div>
+
+<!-- ══ BOTTOM-LEFT: Minimap + Squad ══ -->
+<div class="fake-bottom-left">
+
+  <!-- Minimap -->
+  <div class="fake-minimap">
+    <div class="mm-dot me"></div>
+    <div class="mm-dot us1"></div>
+    <div class="mm-dot us2"></div>
+    <div class="mm-dot ru1"></div>
+    <div class="mm-dot ru2"></div>
+    <div class="mm-dot ru3"></div>
+  </div>
+
+  <!-- Squad list -->
+  <div class="fake-squad">
+    <div class="squad-header">Alpha Squad</div>
+
+    <!-- Me (squad leader) -->
+    <div class="squad-member">
+      <div class="squad-icon me-icon"><div class="squad-icon-dot"></div></div>
+      <span class="squad-name me-name">YourName_VN</span>
+      <span class="squad-star">★</span>
+      <div class="squad-hp"><div class="squad-hp-fill" style="width:73%;"></div></div>
+    </div>
+
+    <!-- Member 2 -->
+    <div class="squad-member">
+      <div class="squad-icon"><div class="squad-icon-dot"></div></div>
+      <span class="squad-name">TankCmdr_X</span>
+      <div class="squad-hp"><div class="squad-hp-fill" style="width:100%;"></div></div>
+    </div>
+
+    <!-- Member 3 — low HP -->
+    <div class="squad-member">
+      <div class="squad-icon"><div class="squad-icon-dot"></div></div>
+      <span class="squad-name">MedicRush</span>
+      <div class="squad-hp"><div class="squad-hp-fill low" style="width:18%;"></div></div>
+    </div>
+
+    <!-- Member 4 — mid HP -->
+    <div class="squad-member">
+      <div class="squad-icon"><div class="squad-icon-dot"></div></div>
+      <span class="squad-name">EngineerPro</span>
+      <div class="squad-hp"><div class="squad-hp-fill med" style="width:45%;"></div></div>
+    </div>
+  </div>
+
+</div><!-- /bottom-left -->
+
+<!-- ══ BOTTOM-RIGHT: Ammo (trên) + HP bar (dưới) ══ -->
+<div class="fake-bottom-right">
+
+  <!-- Ammo Block — badge bao toàn bộ -->
+  <div class="fake-ammo">
+    <span class="fake-ammo-label">M16A3</span>
+    <div class="fake-ammo-row">
+      <span class="fake-ammo-main">18</span>
+      <span class="fake-ammo-sep">/</span>
+      <span class="fake-ammo-reserve">90</span>
+    </div>
+  </div>
+
+  <!-- HP Block — badge bao toàn bộ -->
+  <div class="fake-hp">
+    <div class="fake-hp-top-row">
+      <span class="fake-hp-label">Health</span>
+      <span class="fake-hp-num">73</span>
+    </div>
+    <div class="fake-hp-bar"><div class="fake-hp-fill"></div></div>
+  </div>
+
+</div><!-- /bottom-right -->
+
+<!-- ══ KILL FEED ══ -->
+<div id="killfeed"></div>
+
+<!-- Controls panel -->
+<div class="controls">
+  <div class="controls-label">Preview Controls — Click to spawn kill</div>
+  <div class="controls-row">
+    <button class="btn" onclick="spawnKill('normal')">Normal Kill</button>
+    <button class="btn gold" onclick="spawnKill('me-kill')">⭑ My Kill</button>
+    <button class="btn red" onclick="spawnKill('me-dead')">I Died</button>
+    <button class="btn" onclick="spawnKill('headshot')">Headshot</button>
+    <button class="btn gold" onclick="spawnKill('me-kill-hs')">⭑ My Headshot</button>
+    <button class="btn orange" onclick="spawnKill('teamkill')">Team Kill</button>
+    <button class="btn" onclick="spawnKill('suicide')">Suicide</button>
+    <button class="btn clear" onclick="clearAll()">✕ Clear</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//   DATA POOLS
+// ═══════════════════════════════════════════════
+const names = [
+  'DmitriKorolev', 'SiberianSniper', 'TankCmdr_X', 'MedicRush',
+  'VolkovAssault', 'RedBear_88', 'SnipeKing_47', 'ArmorKing_RU',
+  'SgtFoxtrot', 'EngineerPro', 'ReconEagle', 'LoneWolf_2024',
+  'Иванов_пехота', 'NikolaiMedic', 'CmdrBravo9', 'TroopPrivate'
+];
+
+const weapons = [
+  'M16A3', 'AEK-971', 'M98B', 'SVD', 'F2000',
+  'PP-19', 'M249', 'SMAW', 'M320', 'M1014',
+  'MP7', 'PKP', 'ACW-R', 'M417', 'M39 EMR',
+  'KNIFE', 'M4A1', 'G3A3', 'FAMAS'
+];
+
+const MY_NAME = 'YourName_VN';
+const MAX_ENTRIES = 6;
+
+function rand(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function randEnemy() {
+  return rand(names);
+}
+
+// ═══════════════════════════════════════════════
+//   BUILD ENTRY HTML
+// ═══════════════════════════════════════════════
+function buildEntry(type) {
+  const weapon  = rand(weapons);
+  let killerName, victimName;
+  let classList = 'kf-entry';
+  let isHeadshot = false;
+  let isSuicide  = false;
+  let isTK       = false;
+
+  switch (type) {
+    case 'normal':
+      killerName = randEnemy();
+      victimName = randEnemy();
+      // Tránh trùng tên
+      while (victimName === killerName) victimName = randEnemy();
+      break;
+
+    case 'me-kill':
+      killerName = MY_NAME;
+      victimName = randEnemy();
+      classList += ' me-kill';
+      break;
+
+    case 'me-dead':
+      killerName = randEnemy();
+      victimName = MY_NAME;
+      classList += ' me-dead';
+      break;
+
+    case 'headshot':
+      killerName = randEnemy();
+      victimName = randEnemy();
+      while (victimName === killerName) victimName = randEnemy();
+      classList += ' headshot';
+      isHeadshot = true;
+      break;
+
+    case 'me-kill-hs':
+      killerName = MY_NAME;
+      victimName = randEnemy();
+      classList += ' me-kill headshot';
+      isHeadshot = true;
+      break;
+
+    case 'teamkill':
+      killerName = randEnemy();
+      victimName = randEnemy();
+      while (victimName === killerName) victimName = randEnemy();
+      classList += ' teamkill';
+      isTK = true;
+      break;
+
+    case 'suicide':
+      killerName = randEnemy();
+      victimName = '';
+      classList += ' suicide';
+      isSuicide = true;
+      break;
+  }
+
+  // Tên killer: nếu là tôi → thêm star
+  const killerDisplay = (killerName === MY_NAME) ? '⭑ ' + killerName : killerName;
+
+  const html = `
+    <div class="${classList}">
+      <div class="kf-accent"></div>
+      <div class="kf-inner">
+        ${isSuicide ? `<span class="kf-suicide-icon">💥</span>` : ''}
+        <span class="kf-killer">${escHtml(killerDisplay)}</span>
+        ${!isSuicide ? `
+          <div class="kf-weapon-wrap">
+            <span class="kf-sep">›</span>
+            <span class="kf-weapon">${escHtml(weapon)}</span>
+            <span class="kf-sep">›</span>
+          </div>
+          <div class="kf-victim-wrap" style="display:flex;flex-direction:row;align-items:center;">
+            <span class="kf-victim">${escHtml(victimName)}</span>
+            ${isHeadshot ? `<span class="kf-hs">HS</span>` : ''}
+            ${isTK ? `<span class="kf-tk">TK</span>` : ''}
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+
+  return html;
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ═══════════════════════════════════════════════
+//   SPAWN KILL
+// ═══════════════════════════════════════════════
+const feed = document.getElementById('killfeed');
+const EXPIRE_MS = 4500;   // auto-fade after 4.5s
+const FADEOUT_MS = 350;   // fade animation duration
+
+function spawnKill(type) {
+  // Trim nếu quá MAX_ENTRIES
+  while (feed.children.length >= MAX_ENTRIES) {
+    fadeRemove(feed.lastElementChild);
+  }
+
+  const tmp = document.createElement('div');
+  tmp.innerHTML = buildEntry(type).trim();
+  const entry = tmp.firstChild;
+
+  // Prepend — newest at top
+  feed.insertBefore(entry, feed.firstChild);
+
+  // Auto expire
+  const timer = setTimeout(() => {
+    fadeRemove(entry);
+  }, EXPIRE_MS);
+
+  // Store timer on element để clear nếu cần
+  entry._expireTimer = timer;
+}
+
+function fadeRemove(el) {
+  if (!el || !el.parentNode) return;
+  if (el._expireTimer) clearTimeout(el._expireTimer);
+  el.classList.add('kf-fadeout');
+  setTimeout(() => {
+    if (el.parentNode) el.parentNode.removeChild(el);
+  }, FADEOUT_MS);
+}
+
+function clearAll() {
+  while (feed.firstChild) {
+    const el = feed.firstChild;
+    if (el._expireTimer) clearTimeout(el._expireTimer);
+    feed.removeChild(el);
+  }
+}
+
+// ═══════════════════════════════════════════════
+//   DEMO: Pre-load một số entries để dễ nhìn
+// ═══════════════════════════════════════════════
+const demoSequence = [
+  { type: 'normal',     delay: 0    },
+  { type: 'headshot',   delay: 200  },
+  { type: 'me-kill',    delay: 420  },
+  { type: 'me-dead',    delay: 680  },
+  { type: 'me-kill-hs', delay: 950  },
+  { type: 'teamkill',   delay: 1250 },
+];
+
+demoSequence.forEach(function(item) {
+  setTimeout(function() {
+    spawnKill(item.type);
+  }, item.delay);
+});
+
+// ═══════════════════════════════════════════════
+//   KEYBOARD: số 1-7 để spawn types
+// ═══════════════════════════════════════════════
+const typeMap = {
+  '1': 'normal',
+  '2': 'me-kill',
+  '3': 'me-dead',
+  '4': 'headshot',
+  '5': 'me-kill-hs',
+  '6': 'teamkill',
+  '7': 'suicide',
+  '0': 'clear'
+};
+
+document.addEventListener('keydown', function(e) {
+  if (typeMap[e.key]) {
+    if (e.key === '0') clearAll();
+    else spawnKill(typeMap[e.key]);
+  }
+});
+
+</script>
+
+</body>
+</html>

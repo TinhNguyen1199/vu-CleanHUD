@@ -1,0 +1,188 @@
+/* ════════════════════════════════════════════
+   CleanHUD — Kill Feed Component
+   NOTE: Dùng px thay vh — vh = 0 trong Gameface
+════════════════════════════════════════════ */
+
+/* ── Container ─────────────────────────────── */
+#killfeed {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  z-index: 100;
+  pointer-events: none;
+}
+
+/* ── Entry base ─────────────────────────────── */
+.kf-entry {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 30px;
+  padding-right: 10px;
+  background: rgba(0, 0, 0, 0.92);
+  border-top: 1px solid rgba(255,255,255,0.07);
+  border-right: 1px solid rgba(255,255,255,0.07);
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  overflow: hidden;
+  align-self: flex-end;
+}
+
+/* Fade-out: ẩn bằng display none */
+.kf-entry.kf-fadeout {
+  display: none;
+}
+
+/* ── Accent bar ─────────────────────────────── */
+.kf-accent {
+  width: 2px;
+  height: 100%;
+  flex-shrink: 0;
+  background: rgba(255,255,255,0.45);
+}
+
+/* ── Inner layout ───────────────────────────── */
+.kf-inner {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding-left: 9px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── Names ──────────────────────────────────── */
+.kf-killer,
+.kf-victim {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 130px;
+}
+
+/* ── Weapon wrap ────────────────────────────── */
+.kf-weapon-wrap {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding-left: 7px;
+  padding-right: 7px;
+  flex-shrink: 0;
+}
+.kf-sep {
+  font-size: 9px;
+  color: rgba(255,255,255,0.45);
+  line-height: 1;
+}
+.kf-weapon {
+  font-family: 'ShareTechMono', monospace;
+  font-size: 10px;
+  color: #ffffff;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+/* ── Victim wrap ────────────────────────────── */
+.kf-victim-wrap {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── HS Badge ───────────────────────────────── */
+.kf-hs {
+  font-family: 'ShareTechMono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #ffffff;
+  background: rgba(232,80,64,0.65);
+  border-top: 1px solid rgba(232,80,64,0.9);
+  border-right: 1px solid rgba(232,80,64,0.9);
+  border-bottom: 1px solid rgba(232,80,64,0.9);
+  border-left: 1px solid rgba(232,80,64,0.9);
+  border-radius: 2px;
+  padding-top: 1px;
+  padding-bottom: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+  flex-shrink: 0;
+  display: none;
+}
+
+/* ── TK Badge ───────────────────────────────── */
+.kf-tk {
+  font-family: 'ShareTechMono', monospace;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: #e8a040;
+  background: rgba(232,160,64,0.12);
+  border-top: 1px solid rgba(232,160,64,0.25);
+  border-right: 1px solid rgba(232,160,64,0.25);
+  border-bottom: 1px solid rgba(232,160,64,0.25);
+  border-left: 1px solid rgba(232,160,64,0.25);
+  border-radius: 2px;
+  padding-top: 1px;
+  padding-bottom: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+  flex-shrink: 0;
+  display: none;
+}
+
+/* ── Suicide icon ───────────────────────────── */
+.kf-suicide-icon {
+  font-size: 12px;
+  margin-right: 5px;
+  color: rgba(255,255,255,0.7);
+  display: none;
+}
+
+/* ════════════════════════════════════════════
+   STATES
+════════════════════════════════════════════ */
+
+/* Me Kill */
+.kf-entry.me-kill {
+  background: rgba(255,216,74,0.08);
+  border-top-color: rgba(255,216,74,0.12);
+  border-right-color: rgba(255,216,74,0.12);
+  border-bottom-color: rgba(255,216,74,0.12);
+}
+.kf-entry.me-kill .kf-accent { background: #ffd84a; }
+.kf-entry.me-kill .kf-killer { color: #ffd84a; }
+.kf-entry.me-kill .kf-weapon { color: #ffd84a; }
+
+/* Me Dead */
+.kf-entry.me-dead {
+  background: rgba(232,80,64,0.09);
+  border-top-color: rgba(232,80,64,0.14);
+  border-right-color: rgba(232,80,64,0.14);
+  border-bottom-color: rgba(232,80,64,0.14);
+}
+.kf-entry.me-dead .kf-accent { background: #e85040; }
+.kf-entry.me-dead .kf-victim { color: #ff8070; }
+
+/* Headshot */
+.kf-entry.headshot .kf-hs { display: block; }
+
+/* Teamkill */
+.kf-entry.teamkill { background: rgba(232,160,64,0.06); }
+.kf-entry.teamkill .kf-accent { background: #e8a040; }
+.kf-entry.teamkill .kf-killer { color: #e8a040; }
+.kf-entry.teamkill .kf-tk { display: block; }
+
+/* Suicide */
+.kf-entry.suicide .kf-suicide-icon { display: block; }
+.kf-entry.suicide .kf-weapon-wrap  { display: none; }
+.kf-entry.suicide .kf-victim-wrap  { display: none; }
