@@ -1,3 +1,56 @@
+-- ── Log UI screens → WebUI console (Chrome devtools) ─────────────────
+-- Screens được push trước Level:Loaded nên phải buffer lại
+local screenLog   = {}
+local logReady    = false
+
+Hooks:Install('UI:PushScreen', 100, function(hookCtx, screen, priority, parentGraph, stateNodeGuid)
+    local partName = 'nil'
+    local guid     = 'nil'
+    local nodesStr = ''
+    if screen ~= nil then
+        if screen.partition ~= nil then
+            partName = tostring(screen.partition.name)
+        end
+        if screen.instanceGuid ~= nil then
+            guid = screen.instanceGuid:ToString()
+        end
+        local typeName = screen.typeInfo ~= nil and screen.typeInfo.name or 'nil'
+
+        -- Cast to UIGraphAsset to access name + nodes
+        local uiScreen = UIGraphAsset(screen)
+        local screenName = uiScreen ~= nil and uiScreen.name or 'nil'
+
+        -- Log all node names inside this screen (for research)
+        if uiScreen ~= nil and uiScreen.nodes ~= nil then
+            local nodeNames = {}
+            for _, node in ipairs(uiScreen.nodes) do
+                if node ~= nil then
+                    table.insert(nodeNames, tostring(node.name))
+                end
+            end
+            if #nodeNames > 0 then
+                nodesStr = ' | nodes=' .. table.concat(nodeNames, ',')
+            end
+        end
+
+        local msg = 'partition=' .. partName .. ' | screenName=' .. screenName .. ' | type=' .. typeName .. ' | guid=' .. guid .. nodesStr
+        if logReady then
+            WebUI:ExecuteJS('console.log("[CleanHUD] PushScreen: ' .. msg .. '")')
+        else
+            table.insert(screenLog, msg)
+        end
+    end
+    hookCtx:Pass(screen, priority, parentGraph, stateNodeGuid)
+end)
+
+Events:Subscribe('Level:Loaded', function()
+    logReady = true
+    for _, name in ipairs(screenLog) do
+        WebUI:ExecuteJS('console.log("[CleanHUD] PushScreen (pre-load): ' .. name .. '")')
+    end
+    screenLog = {}
+end)
+
 -- ── Suppress original BF3 kill feed ─────────────────────────────────
 Hooks:Install('UI:CreateKillMessage', 100, function(hookCtx)
     hookCtx:Return()

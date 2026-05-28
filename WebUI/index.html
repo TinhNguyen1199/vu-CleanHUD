@@ -5,13 +5,29 @@
 <title>CleanHUD</title>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/killfeed.css">
+<link rel="stylesheet" href="css/ammo.css">
 </head>
 <body>
 
 <!-- Kill Feed — góc trên phải -->
 <div id="killfeed"></div>
 
+<!-- Ammo Counter — góc dưới phải -->
+<div id="ammo">
+  <div id="ammo-weapon">--</div>
+  <div class="ammo-numbers">
+    <span id="ammo-current">0</span>
+    <span class="ammo-sep">/</span>
+    <span id="ammo-reserve">0</span>
+  </div>
+  <div class="ammo-bar-track">
+    <div class="ammo-bar-fill" id="ammo-bar"></div>
+  </div>
+  <div id="ammo-reload">reloading...</div>
+</div>
+
 <script src="js/killfeed.js"></script>
+<script src="js/ammo.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

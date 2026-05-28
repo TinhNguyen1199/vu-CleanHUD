@@ -160,7 +160,7 @@ newUI/
 - [x] **P1.5** JS: `KillFeed.push(data)` — xử lý tất cả states
 - [x] **P1.6** Animation: fade out sau 5 giây (configurable)
 - [x] **P1.7** Highlight khi local player kill / chết (gold / red)
-- [ ] **P1.8** Test & polish — cần load trong VU
+- [x] **P1.8** Test & polish — confirmed working in VU ✓
 
 **API cần dùng:**
 ```lua
@@ -175,14 +175,14 @@ end)
 ---
 
 ### Phase 2 — Ammo Counter
-- [ ] **P2.1** Subscribe `WeaponFiring:UpdateAmmo` (shared) → extract ammo data
-- [ ] **P2.2** Subscribe `Player:ChangingWeapon` → update weapon name
-- [ ] **P2.3** Subscribe `Player:Reload` → trigger reload animation
-- [ ] **P2.4** Subscribe `Vehicle:Enter/Exit` → show/hide ammo
-- [ ] **P2.5** HTML/CSS: Ammo component góc dưới phải (thanh % + số)
-- [ ] **P2.6** JS: `updateAmmo(current, reserve, isReloading, weaponName)`
-- [ ] **P2.7** Màu thanh: xanh → vàng (50%) → đỏ (20%)
-- [ ] **P2.8** Test & polish
+- [x] **P2.1** Poll `Engine:Update` (10/s) → đọc `weapon.primaryAmmo`, `secondaryAmmo`, `soldier.isReloading`
+- [x] **P2.2** Weapon name tự cập nhật trong poll (không cần event riêng)
+- [x] **P2.3** `isReloading` từ `soldier.isReloading` → CSS class `reloading` + label
+- [x] **P2.4** `player.inVehicle` check → ẩn ammo khi trong xe / chết
+- [x] **P2.5** HTML/CSS: Ammo component góc dưới phải (bar + số, px units)
+- [x] **P2.6** JS: `Ammo.update({visible, current, reserve, reloading, weapon})`
+- [x] **P2.7** Màu bar: xanh (#4fc3f7) → vàng (≤50%) → đỏ (≤20%)
+- [ ] **P2.8** Test & polish — cần load trong VU
 
 **API cần dùng:**
 ```lua
@@ -306,8 +306,8 @@ local hudOpacity = SettingsManager:DeclareNumber({
 | Phase | Trạng thái | Hoàn thành |
 |-------|-----------|-----------|
 | Phase 0 — Setup | 🟢 Done* | 5/6 |
-| Phase 1 — Kill Feed | 🟡 In Progress | 7/8 |
-| Phase 2 — Ammo Counter | 🔴 Chưa bắt đầu | 0/8 |
+| Phase 1 — Kill Feed | 🟢 Done | 8/8 |
+| Phase 2 — Ammo Counter | 🟡 In Progress | 7/8 |
 | Phase 3 — Health Bar | 🔴 Chưa bắt đầu | 0/9 |
 | Phase 4 — Scoreboard | 🔴 Chưa bắt đầu | 0/10 |
 | Phase 5 — Minimap | 🔴 Chưa bắt đầu | 0/10 |
@@ -315,7 +315,7 @@ local hudOpacity = SettingsManager:DeclareNumber({
 | Phase 7 — Settings | 🔴 Chưa bắt đầu | 0/6 |
 | Phase 8 — Polish | 🔴 Chưa bắt đầu | 0/7 |
 
-**Tổng tiến độ: 12 / 70 tasks**
+**Tổng tiến độ: 20 / 70 tasks**
 
 ---
 
@@ -387,6 +387,7 @@ Hooks:Install('UI:RenderMinimap', 100, function(hookCtx) hookCtx:Return() end)
 | 2026-05-27 | Phase 1: killfeed.lua, killfeed.css, killfeed.js — P1.1→P1.7 done |
 | 2026-05-27 | Phase 0 hoàn thiện: download fonts TTF, vuicc.exe, build.bat, compile OK (591KB), research P0.5+P0.6 |
 | 2026-05-27 | Thiết kế & chốt UI Scoreboard (preview v0.4) — Military Dark, glassmorphism, snap animation |
+| 2026-05-28 | Phase 1 confirmed working. Phase 2: ammo-tracker.lua, ammo.js, ammo.css — P2.1→P2.7 done |
 
 ---
 

@@ -1,5 +1,6 @@
 require('__shared/config')
 require('killfeed')
+require('ammo-tracker')
 
 Events:Subscribe('Extension:Loaded', function()
     WebUI:Init()
