@@ -24,18 +24,6 @@
   display: flex;
 }
 
-/* ── Weapon name ─────────────────────────── */
-#ammo-weapon {
-  font-family: 'ShareTechMono', monospace;
-  font-size: 10px;
-  letter-spacing: 1.5px;
-  color: rgba(255,255,255,0.4);
-  margin-bottom: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* ── Numbers row ─────────────────────────── */
 .ammo-numbers {
   display: flex;

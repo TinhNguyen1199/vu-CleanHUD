@@ -6,3 +6,5 @@
 
 KillFeed.init();
 Ammo.init();
+Health.init();
+Scoreboard.init();

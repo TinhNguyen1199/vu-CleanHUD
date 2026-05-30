@@ -1,3 +1,6 @@
+require('__shared/config')
+require('scoreboard')
+
 local weaponTable = {
 	["U_M16A4_M320_HE"] = "[M320]",
 	["U_M16A4_M320_LVG"] = "[M320 LVG]",

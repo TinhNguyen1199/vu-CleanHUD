@@ -29,6 +29,30 @@
 
 ### 🔬 P0.5 Research — Ẩn HUD gốc
 
+> ✅ **ĐÃ XÁC ĐỊNH SCREEN (2026-05-29)** — log `UI:PushScreen` trong game cho thấy:
+> - `UI/Flow/Screen/HudMPScreen` → nodes: **`Health`, `Ammo`**, `Hitindicator`, `ScoreMessage`, `VehicleHealth`, `LatencyIndicator`, kill/award messages…
+> - `UI/Flow/Screen/HudTDMScreen` → nodes: **`Minimap`**, `Compass`, **`TicketCounter`**, `SquadList`, `LocalKillMessage`…
+> - `UI/Flow/Screen/HudScreen` → `DamageIndicator`, `ObjectiveMessage`, `TooltipMessage`, `AlertManager`…
+>
+> **Hệ quả:** Ammo & Health là **node CÙNG screen** `HudMPScreen`. VU **không có hook ẩn riêng từng node** — xác nhận bởi dev VU (breaknix) trên forum + mod Clean-UI (chỉ ẩn được killfeed/crosshair/compass/squad, KHÔNG ẩn được ammo/health). Chỉ 2 đường: overlay đè, hoặc chặn nguyên screen.
+>
+> **QUYẾT ĐỊNH (2026-05-29):** Chặn nguyên `HudMPScreen` qua `UI:PushScreen → PopScreen(1)`, config-driven (`Config.SuppressScreens`). Sạch, không có hộp đè.
+> - ⚠️ **Đánh đổi:** mất luôn **Health, Hitindicator, ScoreMessage (+điểm), VehicleHealth, award sounds** của gốc tới khi CleanHUD tự dựng lại.
+>
+> **🔄 CẬP NHẬT (2026-05-30) — ẨN ĐƯỢC NODE LẺ (đảo ngược kết luận trên):**
+> VEXT sample chính thức [`ui-disabling/ext/Client/__init__.lua`](https://github.com/VeniceUnleashed/VEXT-Samples/blob/master/ui-disabling/ext/Client/__init__.lua) cho thấy **CÓ** cách ẩn riêng từng node:
+> 1. `local clone = screen:Clone(screen.instanceGuid)`
+> 2. `local screenClone = UIGraphAsset(clone)`
+> 3. Lặp ngược, `screenClone.nodes:erase(i)` các node không muốn
+> 4. `hookCtx:Pass(screenClone, …)` thay cho screen gốc
+>
+> ⇒ Ẩn **riêng `Ammo`** mà VẪN giữ Health/Hitindicator/ScoreMessage/VehicleHealth/award. Không còn phải pop cả screen.
+> - **Đã áp dụng:** `Config.SuppressNodes['UI/Flow/Screen/HudMPScreen'] = { Ammo = true }` (config.lua) + nhánh clone+erase trong `killfeed.lua`. `SuppressScreens` để rỗng (giữ làm fallback blunt).
+> - **Phase 3 (Health):** chỉ cần thêm `Health = true` vào SuppressNodes — health gốc đi, phần còn lại sống.
+> - **Phase 5 (Minimap):** `SuppressNodes['UI/Flow/Screen/HudTDMScreen'] = { Minimap = true }` → ẩn riêng Minimap, GIỮ TicketCounter + Compass.
+> - ⚠️ **Cần test in-game (P2.8):** kết luận cũ "không ẩn được node lẻ" chưa từng thử clone+erase. Sample chứng minh kỹ thuật này hợp lệ; cần xác nhận trên `Ammo` của HudMPScreen.
+> - Overlay mask `#ammo-mask` đã thử rồi **gỡ bỏ** (xấu, thừa).
+
 **Kết quả:** Không có hook trực tiếp cho health bar / ammo counter. Danh sách hook UI hiện có:
 `UI:CreateKillMessage`, `UI:CreateKilledOtherMessage`, `UI:CreatedSelfKilledMessage`,
 `UI:DrawEnemyNametag`, `UI:DrawFriendlyNametag`, `UI:DrawSquadNametag`,
@@ -182,7 +206,8 @@ end)
 - [x] **P2.5** HTML/CSS: Ammo component góc dưới phải (bar + số, px units)
 - [x] **P2.6** JS: `Ammo.update({visible, current, reserve, reloading, weapon})`
 - [x] **P2.7** Màu bar: xanh (#4fc3f7) → vàng (≤50%) → đỏ (≤20%)
-- [ ] **P2.8** Test & polish — cần load trong VU
+- [x] **P2.9** Ẩn ammo gốc BF3 — clone+erase RIÊNG node `Ammo` trong `HudMPScreen` (`SuppressNodes`, xem P0.5 cập nhật 2026-05-30)
+- [x] **P2.8** Test & polish — ✅ confirmed in VU: ammo gốc đã ẩn (clone+erase node `Ammo`), widget mới hiện đúng
 
 **API cần dùng:**
 ```lua
@@ -198,15 +223,15 @@ end
 ---
 
 ### Phase 3 — Health Bar / Vignette
-- [ ] **P3.1** Subscribe `Soldier:HealthAction` → nhận HP updates
-- [ ] **P3.2** Poll `SoldierEntity.health` qua `Engine:Update` (throttle 10/s)
-- [ ] **P3.3** HTML/CSS: Vignette overlay (viền màn hình đỏ)
-- [ ] **P3.4** HTML/CSS: HP number nhỏ (chỉ hiện khi < 100%)
-- [ ] **P3.5** JS: `updateHealth(current, max)` → tính %
-- [ ] **P3.6** Animation: pulse khi HP thấp
-- [ ] **P3.7** Desaturate effect khi HP < 20%
-- [ ] **P3.8** Ẩn/show HP bar của gốc (research P0.5)
-- [ ] **P3.9** Test & polish
+- [~] **P3.1** ~~Subscribe `Soldier:HealthAction`~~ → KHÔNG dùng; poll Engine:Update (P3.2) đã đủ, giống ammo-tracker
+- [x] **P3.2** Poll `SoldierEntity.health` qua `Engine:Update` (throttle 10/s) → `health-tracker.lua` (diff-based, guard Level:Loaded)
+- [x] **P3.3** HTML/CSS: Vignette overlay (`#dmg-vignette`, radial-gradient đỏ, opacity scale theo damage)
+- [x] **P3.4** HTML/CSS: HP number góc dưới trái (`#health`, chỉ hiện khi < 100%)
+- [x] **P3.5** JS: `Health.update({visible,current,max})` → tính %
+- [x] **P3.6** Animation: pulse khi HP ≤ 30% (`#dmg-pulse.on` keyframe, lớp riêng tránh xung đột opacity)
+- [~] **P3.7** ~~Desaturate khi HP < 20%~~ → **KHÔNG khả thi**: WebUI overlay không filter được game render bên dưới. Thay bằng vignette đỏ mạnh + pulse nguy kịch.
+- [x] **P3.8** Ẩn HP gốc → `SuppressNodes['HudMPScreen'].Health = true` (clone+erase, giữ phần còn lại)
+- [ ] **P3.9** Test & polish — cần load trong VU (xác nhận HP gốc ẩn, vignette/số HP mới hiện đúng khi mất máu)
 
 ---
 
@@ -215,14 +240,14 @@ end
 > Style: Military Dark, transparent bg, glassmorphism rows, scanline+noise, ticket shimmer, snap animation
 > Toggle: Tab hold = mở, thả = đóng. Stagger rows 18ms/row từ 2 bên vào giữa.
 
-- [ ] **P4.1** Server: collect player stats mỗi 2 giây → NetEvents gửi client
-- [ ] **P4.2** Server: subscribe `Player:Killed`, `Player:Score`, `Player:TeamChange` → update
-- [ ] **P4.3** Client: hook Tab key qua `InputManager` → show/hide WebUI scoreboard
-- [ ] **P4.4** Port HTML/CSS từ `preview-scoreboard.html` → WebUI (đổi Grid→Flexbox nếu cần)
-- [ ] **P4.5** JS: `updateScoreboard(data)` → sort by score + render rows động
-- [ ] **P4.6** JS: `updateTickets(us, ru)` → animate ticket bar width
-- [ ] **P4.7** Test animation trong Gameface (`-dwebui` + Chrome localhost:8884)
-- [ ] **P4.8** Test với 32 players, nhiều game modes
+- [x] **P4.1** Server: collect stats mỗi `Config.ScoreboardInterval`(2s) → `NetEvents:Broadcast('CleanHUD:Scoreboard')` (`ext/server/scoreboard.lua`)
+- [x] **P4.2** Server: subscribe `Player:Killed` → broadcast ngay (snappy K/D). `Score/TeamChange` đã được 2s poll bao phủ.
+- [x] **P4.3** Client: Tab edge-trigger qua `InputManager:WentKeyDown/Up(IDK_Tab)` → `Scoreboard.show()/hide()` (`ext/client/scoreboard.lua`). + ẩn scoreboard gốc qua `SuppressScreenContains={'Scoreboard'}`.
+- [x] **P4.4** Port `preview-scoreboard.html` → `scoreboard.css` + skeleton trong `index.html`. Adapt Gameface: font name local, bỏ emoji cờ→tag US/RU, bỏ body scanline/noise, căn giữa bằng margin-left (transform để dành animation).
+- [x] **P4.5** JS: `Scoreboard.update(data)` → tách team, sort theo score, render rows động (`scoreboard.js`)
+- [x] **P4.6** JS: ticket bar width theo % (t1/(t1+t2)) + transition animate
+- [ ] **P4.7** Test animation trong Gameface — **VERIFY**: flexbox `gap`, `backdrop-filter` (degrade nhẹ nếu thiếu)
+- [ ] **P4.8** Test với 32 players, nhiều game modes (xác nhận team mapping US/RU, tickets, scoreboard gốc đã ẩn)
 - [ ] **P4.9** Polish & fix Gameface CSS issues
 
 **API cần dùng:**
@@ -307,15 +332,15 @@ local hudOpacity = SettingsManager:DeclareNumber({
 |-------|-----------|-----------|
 | Phase 0 — Setup | 🟢 Done* | 5/6 |
 | Phase 1 — Kill Feed | 🟢 Done | 8/8 |
-| Phase 2 — Ammo Counter | 🟡 In Progress | 7/8 |
-| Phase 3 — Health Bar | 🔴 Chưa bắt đầu | 0/9 |
-| Phase 4 — Scoreboard | 🔴 Chưa bắt đầu | 0/10 |
+| Phase 2 — Ammo Counter | 🟢 Done | 8/8 |
+| Phase 3 — Health Bar | 🟡 In Progress | 7/9 |
+| Phase 4 — Scoreboard | 🟡 In Progress | 6/9 |
 | Phase 5 — Minimap | 🔴 Chưa bắt đầu | 0/10 |
 | Phase 6 — Notifications | 🔴 Chưa bắt đầu | 0/6 |
 | Phase 7 — Settings | 🔴 Chưa bắt đầu | 0/6 |
 | Phase 8 — Polish | 🔴 Chưa bắt đầu | 0/7 |
 
-**Tổng tiến độ: 20 / 70 tasks**
+**Tổng tiến độ: 35 / 70 tasks**
 
 ---
 
@@ -388,6 +413,10 @@ Hooks:Install('UI:RenderMinimap', 100, function(hookCtx) hookCtx:Return() end)
 | 2026-05-27 | Phase 0 hoàn thiện: download fonts TTF, vuicc.exe, build.bat, compile OK (591KB), research P0.5+P0.6 |
 | 2026-05-27 | Thiết kế & chốt UI Scoreboard (preview v0.4) — Military Dark, glassmorphism, snap animation |
 | 2026-05-28 | Phase 1 confirmed working. Phase 2: ammo-tracker.lua, ammo.js, ammo.css — P2.1→P2.7 done |
+| 2026-05-29 | Xác định HUD screens qua PushScreen log (HudMPScreen=Ammo+Health, HudTDMScreen=Minimap+Ticket). Tra docs/forum VU: không thể ẩn riêng node ammo. Chốt: chặn nguyên `HudMPScreen` (config `SuppressScreens`), gỡ overlay mask. Gate log sau `Config.DebugScreens`. |
+| 2026-05-30 | **Đảo kết luận P0.5**: VEXT `ui-disabling` sample cho thấy clone screen + `nodes:erase()` + `Pass(clone)` ẩn ĐƯỢC node lẻ. Refactor sang `Config.SuppressNodes` (HudMPScreen→Ammo), thêm nhánh clone+erase trong killfeed.lua, để `SuppressScreens` rỗng làm fallback. Cần test in-game (P2.8). |
+| 2026-05-30 | ✅ Xác nhận in-game: clone+erase ẩn riêng `Ammo` OK (Phase 2 DONE). Gỡ tên súng khỏi UI ammo (html/css/js), recompile. **Phase 3 Health**: `health-tracker.lua` (poll 10/s), `health.css`+`health.js` (vignette `#dmg-vignette` scale theo damage + `#dmg-pulse` khi ≤30% + số HP góc dưới trái), bật `SuppressNodes.Health=true`. P3.7 desaturate bỏ (overlay không filter game). Chờ test in-game (P3.9). |
+| 2026-05-30 | **Phase 4 Scoreboard** (code xong, chờ test P4.7–9): server `scoreboard.lua` (poll 2s + broadcast on kill, tickets/players/round), client `scoreboard.lua` (nhận data + gắn cờ `me` + Tab edge-trigger), WebUI `scoreboard.css`+`scoreboard.js`+skeleton port từ preview v0.4. Ẩn scoreboard gốc qua `SuppressScreenContains={'Scoreboard'}` (pattern match, robust mọi mode). Gameface adapt: bỏ emoji cờ→tag, bỏ body scanline, giữ `gap`/`backdrop-filter` (cần verify, degrade nhẹ). |
 
 ---
 

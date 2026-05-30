@@ -1,6 +1,8 @@
 require('__shared/config')
 require('killfeed')
 require('ammo-tracker')
+require('health-tracker')
+require('scoreboard')
 
 Events:Subscribe('Extension:Loaded', function()
     WebUI:Init()

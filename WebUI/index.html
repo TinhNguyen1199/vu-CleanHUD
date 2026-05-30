@@ -6,15 +6,26 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/killfeed.css">
 <link rel="stylesheet" href="css/ammo.css">
+<link rel="stylesheet" href="css/health.css">
+<link rel="stylesheet" href="css/scoreboard.css">
 </head>
 <body>
+
+<!-- Damage vignette — phủ toàn màn hình (viền đỏ khi mất máu) -->
+<div id="dmg-vignette"></div>
+<div id="dmg-pulse"></div>
 
 <!-- Kill Feed — góc trên phải -->
 <div id="killfeed"></div>
 
+<!-- Health — góc dưới trái -->
+<div id="health">
+  <span id="health-value">100</span>
+  <span id="health-label">HP</span>
+</div>
+
 <!-- Ammo Counter — góc dưới phải -->
 <div id="ammo">
-  <div id="ammo-weapon">--</div>
   <div class="ammo-numbers">
     <span id="ammo-current">0</span>
     <span class="ammo-sep">/</span>
@@ -26,8 +37,101 @@
   <div id="ammo-reload">reloading...</div>
 </div>
 
+<!-- Scoreboard — Tab giữ để mở -->
+<div id="sb-wrap">
+  <div class="scoreboard">
+
+    <div class="sb-header">
+      <div class="sb-header-left">
+        <span id="sb-map" class="sb-map-badge">--</span>
+        <span id="sb-mode" class="sb-mode"></span>
+      </div>
+      <div class="sb-header-right">
+        <span id="sb-round" class="sb-round">Round 1 / 1</span>
+      </div>
+    </div>
+
+    <div class="sb-tickets">
+      <div class="ticket-side us">
+        <div class="team-emblem"><span class="team-tag">US</span></div>
+        <div class="team-data">
+          <span class="team-fullname">US Army</span>
+          <div class="ticket-num-row">
+            <span id="sb-t1" class="ticket-num">0</span>
+            <span class="ticket-label">tickets</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ticket-center">
+        <span class="ticket-vs-label">Tickets</span>
+        <div class="ticket-bar-outer">
+          <div id="sb-fill-us" class="ticket-fill-us"></div>
+          <div id="sb-fill-ru" class="ticket-fill-ru"></div>
+        </div>
+        <div class="ticket-sub">
+          <span id="sb-pct-us">50%</span>
+          <span id="sb-pct-ru">50%</span>
+        </div>
+      </div>
+
+      <div class="ticket-side ru">
+        <div class="team-emblem"><span class="team-tag">RU</span></div>
+        <div class="team-data">
+          <span class="team-fullname">Russian Army</span>
+          <div class="ticket-num-row">
+            <span id="sb-t2" class="ticket-num">0</span>
+            <span class="ticket-label">tickets</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sb-col-headers">
+      <div class="col-hd us">
+        <div class="ch c-rank">#</div>
+        <div class="ch c-name">Name</div>
+        <div class="ch c-score">Score</div>
+        <div class="ch c-k">K</div>
+        <div class="ch c-d">D</div>
+        <div class="ch c-kd">K/D</div>
+        <div class="ch c-ping">Ping</div>
+      </div>
+      <div class="col-hd ru">
+        <div class="ch c-rank">#</div>
+        <div class="ch c-name">Name</div>
+        <div class="ch c-score">Score</div>
+        <div class="ch c-k">K</div>
+        <div class="ch c-d">D</div>
+        <div class="ch c-kd">K/D</div>
+        <div class="ch c-ping">Ping</div>
+      </div>
+    </div>
+
+    <div class="sb-body">
+      <div id="sb-list-us" class="team-list us"></div>
+      <div id="sb-list-ru" class="team-list ru"></div>
+    </div>
+
+    <div class="sb-footer">
+      <div class="sb-footer-stats">
+        <div class="footer-item">
+          <span class="footer-label">Players</span>
+          <span id="sb-count" class="footer-val">0</span>
+        </div>
+      </div>
+      <div class="sb-footer-hint">
+        <kbd>TAB</kbd> Hold to view
+      </div>
+    </div>
+
+  </div>
+</div>
+
 <script src="js/killfeed.js"></script>
 <script src="js/ammo.js"></script>
+<script src="js/health.js"></script>
+<script src="js/scoreboard.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

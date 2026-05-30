@@ -6,7 +6,6 @@
 var Ammo = (function () {
 
     var elContainer = null;
-    var elWeapon    = null;
     var elCurrent   = null;
     var elReserve   = null;
     var elBar       = null;
@@ -18,7 +17,6 @@ var Ammo = (function () {
     /* ── Init ──────────────────────────────── */
     function init() {
         elContainer = document.getElementById('ammo');
-        elWeapon    = document.getElementById('ammo-weapon');
         elCurrent   = document.getElementById('ammo-current');
         elReserve   = document.getElementById('ammo-reserve');
         elBar       = document.getElementById('ammo-bar');
@@ -44,9 +42,6 @@ var Ammo = (function () {
         var maxMag = maxMags[wKey] || data.current || 1;
         var pct    = data.current / maxMag;
 
-        // Weapon name
-        elWeapon.innerHTML = esc(cleanName(data.weapon));
-
         // Numbers
         elCurrent.innerHTML = String(data.current);
         elReserve.innerHTML = String(data.reserve);
@@ -68,25 +63,6 @@ var Ammo = (function () {
         elContainer.className = cls;
 
         } catch (e) { console.error('[CleanHUD] Ammo.update ERROR: ' + e); }
-    }
-
-    /* ── Strip path prefix, "U_" prefix ─────── */
-    function cleanName(name) {
-        if (!name) return '--';
-        var parts = name.split('/');
-        var n = parts[parts.length - 1];
-        n = n.replace(/^U_/i, '');
-        return n.toUpperCase();
-    }
-
-    /* ── HTML escape ────────────────────────── */
-    function esc(str) {
-        if (!str) return '';
-        return String(str)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
     }
 
     /* ── Public API ─────────────────────────── */
