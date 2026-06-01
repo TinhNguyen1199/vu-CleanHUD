@@ -3,27 +3,30 @@
    RESPONSIVE: scale toàn UI theo chiều cao màn (nguyên lý VU docs), mốc 1080p.
    Gameface bản này vh=0 → dùng rem thay vh. root font-size do JS Scale.apply()
    đặt = (screenH/1080)*100 px (xem js/scale.js + base.css + ext/client/__init__).
-   ⇒ Quy đổi: rem = px / 100.   (16px → 0.16rem ; 980px → 9.8rem)
+
+   📏 SIZE FACTOR: mọi rem = (px_gốc / 100) * 1.2  → khung to hơn 20% so với thiết kế
+      px gốc. Comment /* …px */ là kích thước GỐC (×1.0) để tham chiếu; muốn to/nhỏ
+      hơn nữa chỉ cần đổi hệ số 1.2 (nhân lại toàn bộ rem).
    Ngoại lệ giữ px: border 1px/2px (hairline) + viền text-shadow 1px (crisp).
 
    ⚠️ Font: chỉ weight có thật (Rajdhani ≤700, ShareTechMono =400) → tránh faux-bold.
-      KHÔNG backdrop-filter / transform:scale / antialiased.
+      KHÔNG backdrop-filter / transform:scale / antialiased. Gameface KHÔNG có gap → margin.
    ⚠️ Mọi sửa file này PHẢI recompile ui.vuic (vuicc.exe) + sync cache client.
 ════════════════════════════════════════════ */
 
 /* ── Wrapper: vị trí + animation show/hide ───────────────── */
 #sb-wrap {
   position: fixed;
-  top: 0.56rem;                 /* 56px */
+  top: 0.672rem;                /* 56px */
   left: 50%;
-  margin-left: -4.9rem;         /* -490px (nửa width) → căn giữa */
-  width: 9.8rem;                /* 980px */
+  margin-left: -5.88rem;        /* -490px (nửa width) → căn giữa */
+  width: 11.76rem;              /* 980px */
   display: flex;
   flex-direction: column;
   align-items: center;
   z-index: 95;
   opacity: 0;
-  transform: translateY(-0.1rem);    /* -10px, chỉ translateY (không scale) */
+  transform: translateY(-0.12rem);   /* -10px, chỉ translateY (không scale) */
   pointer-events: none;
   transition:
     opacity   0.10s cubic-bezier(0, 0, 0.2, 1),
@@ -36,20 +39,29 @@
     opacity   0.08s cubic-bezier(0, 0, 0.2, 1),
     transform 0.10s cubic-bezier(0, 0, 0.2, 1);
 }
+/* Dim toàn màn phía sau scoreboard (kiểu BF1/BFV): làm tối cảnh game → panel
+   bán trong suốt vẫn đọc rõ. position:fixed nên KHÔNG thành flex-item của wrap. */
+#sb-wrap::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.45);
+  pointer-events: none;
+}
 
 /* ── Shell ───────────────────────────────────────────────── */
 .scoreboard {
   width: 100%;
   position: relative;
-  background: #0a0d12;
-  border: 1px solid rgba(255,255,255,0.10);
-  box-shadow: 0 0.24rem 0.6rem rgba(0,0,0,0.6);    /* 0 24px 60px */
+  background: rgba(8,11,16,0.50);   /* bán trong suốt (BF1/BFV); dim phía sau lo độ rõ */
+  border: 1px solid rgba(255,255,255,0.12);
+  box-shadow: 0 0.288rem 0.72rem rgba(0,0,0,0.6);    /* 0 24px 60px */
 }
 .scoreboard::before,
 .scoreboard::after {
   content: '';
   position: absolute;
-  width: 0.2rem; height: 0.2rem;     /* 20px */
+  width: 0.24rem; height: 0.24rem;     /* 20px */
   border-color: rgba(255,255,255,0.28);
   border-style: solid;
   z-index: 2;
@@ -63,31 +75,31 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.1rem 0.2rem;            /* 10px 20px */
-  background: #0e1118;
+  padding: 0.12rem 0.24rem;          /* 10px 20px */
+  background: rgba(12,15,20,0.72);
   border-bottom: 1px solid rgba(255,255,255,0.08);
 }
 /* Gameface KHÔNG hỗ trợ flexbox gap → dùng margin cho mọi khoảng cách. */
 .sb-header-left { display: flex; align-items: center; }
 .sb-map-badge {
-  font-size: 0.11rem; font-weight: 700;          /* 11px */
-  letter-spacing: 0.025rem; text-transform: uppercase;
+  font-size: 0.132rem; font-weight: 700;         /* 11px */
+  letter-spacing: 0.03rem; text-transform: uppercase;
   color: #ffffff;
   background: rgba(255,255,255,0.10);
   border: 1px solid rgba(255,255,255,0.16);
-  padding: 0.03rem 0.1rem 0.02rem;               /* 3px 10px 2px */
-  border-radius: 0.02rem;
-  margin-right: 0.12rem;                          /* thay gap: tách khỏi mode */
+  padding: 0.036rem 0.12rem 0.024rem;            /* 3px 10px 2px */
+  border-radius: 0.024rem;
+  margin-right: 0.144rem;                         /* thay gap: tách khỏi mode */
 }
 .sb-mode {
-  font-size: 0.11rem; font-weight: 600;
-  letter-spacing: 0.02rem; text-transform: uppercase;
+  font-size: 0.132rem; font-weight: 600;
+  letter-spacing: 0.024rem; text-transform: uppercase;
   color: #6f7c8f;
 }
 .sb-header-right { display: flex; align-items: center; }
 .sb-round {
-  font-size: 0.11rem; font-weight: 700;
-  letter-spacing: 0.02rem; text-transform: uppercase;
+  font-size: 0.132rem; font-weight: 700;
+  letter-spacing: 0.024rem; text-transform: uppercase;
   color: #8b97a9;
 }
 
@@ -95,11 +107,11 @@
 .sb-tickets {
   display: flex;
   align-items: center;
-  height: 0.72rem;                   /* 72px */
+  height: 0.864rem;                  /* 72px */
   border-bottom: 1px solid rgba(255,255,255,0.08);
   position: relative;
   overflow: hidden;
-  background: #0c0f15;
+  background: rgba(10,13,18,0.66);
 }
 .sb-tickets::before {
   content: '';
@@ -118,18 +130,18 @@
 .ticket-side {
   flex: 1;
   display: flex; align-items: center;
-  padding: 0 0.24rem;                                 /* 0 24px */
+  padding: 0 0.288rem;                                /* 0 24px */
   position: relative; z-index: 1;
 }
 .ticket-side.ru { flex-direction: row-reverse; }
 /* thay gap: tách emblem (US/RU tag) khỏi cụm số tickets — đúng cho cả row-reverse */
-.ticket-side.us .team-emblem { margin-right: 0.16rem; }
-.ticket-side.ru .team-emblem { margin-left: 0.16rem; }
+.ticket-side.us .team-emblem { margin-right: 0.192rem; }
+.ticket-side.ru .team-emblem { margin-left: 0.192rem; }
 
 .team-emblem { display: flex; flex-direction: column; align-items: center; }
 .team-tag {
-  font-size: 0.17rem; font-weight: 700;               /* 17px */
-  letter-spacing: 0.02rem; text-transform: uppercase;
+  font-size: 0.204rem; font-weight: 700;              /* 17px */
+  letter-spacing: 0.024rem; text-transform: uppercase;
 }
 .ticket-side.us .team-tag { color: #8ec8ff; }
 .ticket-side.ru .team-tag { color: #ff9a9a; }
@@ -137,9 +149,9 @@
 .team-data { display: flex; flex-direction: column; }
 .ticket-side.ru .team-data { align-items: flex-end; }
 .team-fullname {
-  font-size: 0.12rem; font-weight: 700;               /* 12px */
-  letter-spacing: 0.025rem; text-transform: uppercase;
-  margin-bottom: 0.04rem;                             /* thay gap */
+  font-size: 0.144rem; font-weight: 700;              /* 12px */
+  letter-spacing: 0.03rem; text-transform: uppercase;
+  margin-bottom: 0.048rem;                            /* thay gap */
 }
 .ticket-side.us .team-fullname { color: #8ec8ff; }
 .ticket-side.ru .team-fullname { color: #ff9a9a; }
@@ -147,106 +159,107 @@
 .ticket-num-row { display: flex; align-items: baseline; }
 .ticket-num {
   font-family: 'ShareTechMono', monospace; font-weight: 400;
-  font-size: 0.32rem; line-height: 1; letter-spacing: 0.01rem;   /* 32px */
-  margin-right: 0.06rem;                              /* thay gap: tách số ↔ "tickets" */
+  font-size: 0.384rem; line-height: 1; letter-spacing: 0.012rem;   /* 32px */
+  margin-right: 0.072rem;                             /* thay gap: tách số ↔ "tickets" */
 }
 .ticket-side.us .ticket-num { color: #cfe6ff; }
 .ticket-side.ru .ticket-num { color: #ffcfcf; }
 .ticket-label {
-  font-size: 0.09rem; font-weight: 700;               /* 9px */
-  letter-spacing: 0.02rem; text-transform: uppercase;
+  font-size: 0.108rem; font-weight: 700;              /* 9px */
+  letter-spacing: 0.024rem; text-transform: uppercase;
   color: #5b6677;
-  padding-bottom: 0.03rem;
+  padding-bottom: 0.036rem;
 }
 
 .ticket-center {
-  width: 2rem; flex-shrink: 0;                        /* 200px */
+  width: 2.4rem; flex-shrink: 0;                      /* 200px */
   display: flex; flex-direction: column;
   align-items: center;
   position: relative; z-index: 1;
 }
 .ticket-vs-label {
-  font-size: 0.09rem; font-weight: 700;
-  letter-spacing: 0.03rem; text-transform: uppercase;
+  font-size: 0.108rem; font-weight: 700;
+  letter-spacing: 0.036rem; text-transform: uppercase;
   color: #525c6b;
-  margin-bottom: 0.07rem;                             /* thay gap */
+  margin-bottom: 0.084rem;                            /* thay gap */
 }
 .ticket-bar-outer {
-  width: 100%; height: 0.08rem;                       /* 8px */
+  width: 100%; height: 0.096rem;                      /* 8px */
   background: rgba(0,0,0,0.5);
-  border-radius: 0.03rem;
+  border-radius: 0.036rem;
   border: 1px solid rgba(255,255,255,0.08);
   display: flex; overflow: hidden;
   position: relative;
-  margin-bottom: 0.06rem;                             /* thay gap (bar ↔ %) */
+  margin-bottom: 0.072rem;                            /* thay gap (bar ↔ %) */
 }
 .ticket-fill-us {
   height: 100%;
   background: linear-gradient(90deg, #2a66b8, #5c9fe0);
-  border-radius: 0.03rem 0 0 0.03rem;
+  border-radius: 0.036rem 0 0 0.036rem;
   width: 50%;
   transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ticket-fill-ru {
   height: 100%;
   background: linear-gradient(90deg, #e05c5c, #b83030);
-  border-radius: 0 0.03rem 0.03rem 0;
+  border-radius: 0 0.036rem 0.036rem 0;
   width: 50%;
   transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ticket-sub { display: flex; width: 100%; justify-content: space-between; }
 .ticket-sub span {
   font-family: 'ShareTechMono', monospace; font-weight: 400;
-  font-size: 0.1rem; color: #6b7686;
+  font-size: 0.12rem; color: #6b7686;
 }
 
 /* ── Column headers ──────────────────────────────────────── */
 .sb-col-headers {
   display: flex;
   border-bottom: 1px solid rgba(255,255,255,0.10);
-  background: #11151c;
+  background: rgba(16,20,27,0.74);
 }
 /* BFV-style: vạch màu phe trên đầu mỗi cột */
-.col-hd { flex: 1; display: flex; align-items: center; padding: 0.06rem 0.14rem; border-top: 2px solid transparent; }
+.col-hd { flex: 1; display: flex; align-items: center; padding: 0.072rem 0.168rem; border-top: 2px solid transparent; }
 .col-hd.us { border-top-color: #3d7fd6; }
 .col-hd.ru { border-top-color: #d64646; }
 .col-hd + .col-hd { border-left: 1px solid rgba(255,255,255,0.06); }
 .ch {
-  font-size: 0.1rem; font-weight: 700;                /* 10px */
-  letter-spacing: 0.02rem; text-transform: uppercase;
+  font-size: 0.12rem; font-weight: 700;               /* 10px */
+  letter-spacing: 0.024rem; text-transform: uppercase;
   color: #aab4c4;
   text-align: center; flex-shrink: 0;
 }
-.ch.c-rank  { width: 0.28rem; }                       /* 28px */
-.ch.c-name  { flex: 1; text-align: left; padding-left: 0.06rem; }
-.ch.c-score { width: 0.58rem; }                       /* 58px */
-.ch.c-k     { width: 0.36rem; }                       /* 36px */
-.ch.c-d     { width: 0.36rem; }
-.ch.c-kd    { width: 0.46rem; }                       /* 46px */
-.ch.c-ping  { width: 0.48rem; }                       /* 48px */
+.ch.c-rank  { width: 0.336rem; }                      /* 28px */
+.ch.c-name  { flex: 1; text-align: left; padding-left: 0.072rem; }
+.ch.c-score { width: 0.696rem; }                      /* 58px */
+.ch.c-k     { width: 0.432rem; }                      /* 36px */
+.ch.c-d     { width: 0.432rem; }
+.ch.c-kd    { width: 0.552rem; }                      /* 46px */
+.ch.c-ping  { width: 0.576rem; }                      /* 48px */
 
 /* ── Player lists ────────────────────────────────────────── */
 .sb-body { display: flex; }
-.team-list { flex: 1; background: #0a0d12; }
+.team-list { flex: 1; background: rgba(8,11,16,0.55); }   /* bán trong suốt */
 .team-list + .team-list { border-left: 1px solid rgba(255,255,255,0.08); }
 
 .pr {
   display: flex; align-items: center;
-  height: 0.38rem; padding: 0 0.14rem;                /* 38px ; 0 14px */
+  height: 0.456rem; padding: 0 0.168rem;              /* 38px ; 0 14px */
   border-bottom: 1px solid rgba(255,255,255,0.05);
   position: relative;
-  background: #0a0d12;
+  background: transparent;          /* lộ nền list bán trong suốt phía dưới */
 }
-.pr:nth-child(even) { background: #11161e; }
+/* Zebra + rank + me: dùng lớp phủ rgba (không che hết để giữ cảm giác trong suốt) */
+.pr:nth-child(even) { background: rgba(255,255,255,0.045); }
 
-.pr.rank-1 { background: #2a2410; }
-.pr.rank-2 { background: #1a1e26; }
-.pr.rank-3 { background: #241a12; }
-.pr.me     { background: #2c2710; }
+.pr.rank-1 { background: rgba(255,200,70,0.12); }
+.pr.rank-2 { background: rgba(200,212,228,0.08); }
+.pr.rank-3 { background: rgba(220,150,90,0.09); }
+.pr.me     { background: rgba(255,215,70,0.14); }
 .pr.me::before {
   content: '';
   position: absolute;
-  left: 0; top: 0; bottom: 0; width: 0.03rem;         /* 3px */
+  left: 0; top: 0; bottom: 0; width: 0.036rem;        /* 3px */
   background: #ffd84a;
 }
 .pr.dead { opacity: 0.4; }
@@ -261,49 +274,49 @@
     -1px  0   0 #000, 1px  0   0 #000;
 }
 .c-rank {
-  width: 0.28rem; text-align: center;                 /* 28px */
+  width: 0.336rem; text-align: center;                /* 28px */
   font-family: 'ShareTechMono', monospace; font-weight: 400;
-  font-size: 0.12rem; color: #aab4c4;                 /* 12px */
+  font-size: 0.144rem; color: #aab4c4;                /* 12px */
 }
-.pr.rank-1 .c-rank { color: #ffce4a; font-size: 0.13rem; }   /* 13px */
+.pr.rank-1 .c-rank { color: #ffce4a; font-size: 0.156rem; }   /* 13px */
 .pr.rank-2 .c-rank { color: #e6edf6; }
 .pr.rank-3 .c-rank { color: #e6ab72; }
 
 .c-name {
-  flex: 1; padding: 0 0.08rem 0 0.06rem;              /* 0 8px 0 6px */
+  flex: 1; padding: 0 0.096rem 0 0.072rem;            /* 0 8px 0 6px */
   font-family: 'Rajdhani', sans-serif;
-  font-size: 0.16rem; font-weight: 700;               /* 16px, Bold thật */
-  letter-spacing: 0.004rem;
+  font-size: 0.192rem; font-weight: 700;              /* 16px, Bold thật */
+  letter-spacing: 0.0048rem;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   color: #ffffff;
 }
 .pr.me .c-name { color: #ffe066; }
 
 .c-score {
-  width: 0.58rem; text-align: center;                 /* 58px */
+  width: 0.696rem; text-align: center;                /* 58px */
   font-family: 'ShareTechMono', monospace; font-weight: 400;
-  font-size: 0.16rem; color: #ffffff;                 /* 16px */
+  font-size: 0.192rem; color: #ffffff;                /* 16px */
 }
 .c-k {
-  width: 0.36rem; text-align: center;                 /* 36px */
+  width: 0.432rem; text-align: center;                /* 36px */
   font-family: 'ShareTechMono', monospace; font-weight: 400;
-  font-size: 0.14rem; color: #6be38a;                 /* 14px */
+  font-size: 0.168rem; color: #6be38a;                /* 14px */
 }
 .c-d {
-  width: 0.36rem; text-align: center;
+  width: 0.432rem; text-align: center;
   font-family: 'ShareTechMono', monospace; font-weight: 400;
-  font-size: 0.14rem; color: #ff8a8a;
+  font-size: 0.168rem; color: #ff8a8a;
 }
 .c-kd {
-  width: 0.46rem; text-align: center;                 /* 46px */
+  width: 0.552rem; text-align: center;                /* 46px */
   font-family: 'ShareTechMono', monospace; font-weight: 400;
-  font-size: 0.13rem; color: #ffd15a;                 /* 13px */
+  font-size: 0.156rem; color: #ffd15a;                /* 13px */
 }
-.c-ping { width: 0.48rem; text-align: center; }       /* 48px */
+.c-ping { width: 0.576rem; text-align: center; }      /* 48px */
 .ping {
   font-family: 'ShareTechMono', monospace; font-weight: 400;
-  font-size: 0.12rem; min-width: 0.36rem; text-align: center;   /* 12px ; 36px */
-  padding: 0.01rem 0.05rem; border-radius: 0.02rem;
+  font-size: 0.144rem; min-width: 0.432rem; text-align: center;   /* 12px ; 36px */
+  padding: 0.012rem 0.06rem; border-radius: 0.024rem;
 }
 .ping.g { color: #74e08f; background: rgba(109,204,136,0.14); border: 1px solid rgba(109,204,136,0.22); }
 .ping.m { color: #f0cc6a; background: rgba(232,192,96,0.14);  border: 1px solid rgba(232,192,96,0.22); }
@@ -312,39 +325,39 @@
 /* ── Footer ──────────────────────────────────────────────── */
 .sb-footer {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 0.08rem 0.2rem;                            /* 8px 20px */
-  background: #0e1118;
+  padding: 0.096rem 0.24rem;                          /* 8px 20px */
+  background: rgba(12,15,20,0.72);
   border-top: 1px solid rgba(255,255,255,0.08);
 }
 .sb-footer-stats { display: flex; }
-.footer-item { display: flex; align-items: center; margin-right: 0.2rem; }
+.footer-item { display: flex; align-items: center; margin-right: 0.24rem; }
 .footer-label {
-  font-size: 0.09rem; font-weight: 700;               /* 9px */
-  letter-spacing: 0.02rem; text-transform: uppercase;
+  font-size: 0.108rem; font-weight: 700;              /* 9px */
+  letter-spacing: 0.024rem; text-transform: uppercase;
   color: #5b6677;
-  margin-right: 0.06rem;                              /* thay gap (label ↔ val) */
+  margin-right: 0.072rem;                             /* thay gap (label ↔ val) */
 }
 .footer-val {
   font-family: 'ShareTechMono', monospace; font-weight: 400;
-  font-size: 0.12rem; color: #aab4c4;                 /* 12px */
+  font-size: 0.144rem; color: #aab4c4;                /* 12px */
 }
 .sb-footer-hint {
   display: flex; align-items: center;
-  font-size: 0.09rem; letter-spacing: 0.015rem;
+  font-size: 0.108rem; letter-spacing: 0.018rem;
   text-transform: uppercase; color: #5b6677;
 }
 .sb-footer-hint kbd {
   font-family: 'ShareTechMono', monospace; font-weight: 400;
-  font-size: 0.09rem; color: #c4ccd8;
+  font-size: 0.108rem; color: #c4ccd8;
   background: rgba(255,255,255,0.08);
   border: 1px solid rgba(255,255,255,0.14);
-  border-radius: 0.03rem; padding: 0.01rem 0.06rem 0;
-  margin-right: 0.08rem;                              /* thay gap (kbd ↔ chữ) */
+  border-radius: 0.036rem; padding: 0.012rem 0.072rem 0;
+  margin-right: 0.096rem;                             /* thay gap (kbd ↔ chữ) */
 }
 
 /* ── Row stagger animation (kết thúc ở translateX 0 = không transform) ── */
-@keyframes sb-row-in    { from { opacity: 0; transform: translateX(-0.08rem); } to { opacity: 1; transform: translateX(0); } }
-@keyframes sb-row-in-ru { from { opacity: 0; transform: translateX(0.08rem);  } to { opacity: 1; transform: translateX(0); } }
+@keyframes sb-row-in    { from { opacity: 0; transform: translateX(-0.096rem); } to { opacity: 1; transform: translateX(0); } }
+@keyframes sb-row-in-ru { from { opacity: 0; transform: translateX(0.096rem);  } to { opacity: 1; transform: translateX(0); } }
 #sb-wrap.visible .team-list.us .pr { animation: sb-row-in    0.10s cubic-bezier(0.22, 1, 0.36, 1) both; }
 #sb-wrap.visible .team-list.ru .pr { animation: sb-row-in-ru 0.10s cubic-bezier(0.22, 1, 0.36, 1) both; }
 #sb-wrap.visible .pr:nth-child(1) { animation-delay: 0.03s; }
