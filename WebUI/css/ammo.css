@@ -1,17 +1,18 @@
 /* ════════════════════════════════════════════
    CleanHUD — Ammo Counter Component
-   NOTE: px only — vh = 0 in Gameface
+   RESPONSIVE rem (= px/100, mốc 1080p). root font-size do js/scale.js đặt.
+   (Trước dùng px vì vh=0; nay scale qua rem nên co giãn theo độ phân giải.)
 ════════════════════════════════════════════ */
 
 #ammo {
   position: fixed;
-  right: 12px;
-  bottom: 8px;
-  width: 170px;
-  padding-top: 8px;
-  padding-bottom: 10px;
-  padding-left: 12px;
-  padding-right: 12px;
+  right: 0.12rem;
+  bottom: 0.08rem;
+  width: 1.7rem;
+  padding-top: 0.08rem;
+  padding-bottom: 0.1rem;
+  padding-left: 0.12rem;
+  padding-right: 0.12rem;
   background: rgba(0, 0, 0, 0.85);
   border-left: 2px solid rgba(255,255,255,0.15);
   display: none;
@@ -33,37 +34,37 @@
 
 #ammo-current {
   font-family: 'Rajdhani', sans-serif;
-  font-size: 40px;
+  font-size: 0.4rem;
   font-weight: 700;
   line-height: 1;
   color: #ffffff;
-  letter-spacing: -1px;
+  letter-spacing: -0.01rem;
 }
 
 .ammo-sep {
   font-family: 'Rajdhani', sans-serif;
-  font-size: 13px;
+  font-size: 0.13rem;
   font-weight: 400;
   color: rgba(255,255,255,0.25);
-  padding-left: 5px;
-  padding-right: 5px;
-  padding-bottom: 4px;
+  padding-left: 0.05rem;
+  padding-right: 0.05rem;
+  padding-bottom: 0.04rem;
 }
 
 #ammo-reserve {
   font-family: 'Rajdhani', sans-serif;
-  font-size: 20px;
+  font-size: 0.2rem;
   font-weight: 500;
   color: rgba(255,255,255,0.5);
-  padding-bottom: 4px;
+  padding-bottom: 0.04rem;
 }
 
 /* ── Bar ─────────────────────────────────── */
 .ammo-bar-track {
   width: 100%;
-  height: 3px;
+  height: 0.03rem;
   background: rgba(255,255,255,0.08);
-  margin-top: 7px;
+  margin-top: 0.07rem;
   overflow: hidden;
 }
 
@@ -84,10 +85,10 @@
 /* ── Reload label ────────────────────────── */
 #ammo-reload {
   font-family: 'ShareTechMono', monospace;
-  font-size: 9px;
-  letter-spacing: 2px;
+  font-size: 0.09rem;
+  letter-spacing: 0.02rem;
   color: rgba(255,216,74,0.85);
-  margin-top: 5px;
+  margin-top: 0.05rem;
   display: none;
   text-transform: uppercase;
 }

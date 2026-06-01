@@ -8,9 +8,26 @@ Hooks:Install('UI:PushScreen', 100, function(hookCtx, screen, priority, parentGr
     local uiScreen   = screen ~= nil and UIGraphAsset(screen) or nil
     local screenName = uiScreen ~= nil and uiScreen.name or nil
 
-    -- ── Ẩn RIÊNG từng node (phương pháp chính, theo VEXT ui-disabling sample) ──
-    -- Clone screen, erase các node trong Config.SuppressNodes, rồi Pass(clone).
-    -- Giữ nguyên các node còn lại trong cùng screen (Health, Hitindicator…).
+    -- ── Chặn HẲN screen scoreboard gốc (Return) ─────────────────────────
+    -- Khi giữ Tab, BF3 PUSH LẠI screen scoreboard mỗi frame. Mọi cách "cho push
+    -- rồi xử lý" (clone+erase hoặc push+PopScreen) đều để 1 screen vào/ra stack
+    -- mỗi frame → tầng WebUI (Gameface) re-composite liên tục → NHÁY khi giữ Tab.
+    -- Fix: Return() để screen KHÔNG bao giờ vào stack → hết churn → hết nháy.
+    -- Scoreboard là screen RIÊNG (không phải khung HUD nền), Return() không đụng
+    -- pipeline của ESC menu như cảnh báo cũ. ⚠️ Vẫn nên test lại phím ESC sau khi sửa.
+    if screenName ~= nil and Config.SuppressScreenContains ~= nil then
+        for _, pat in ipairs(Config.SuppressScreenContains) do
+            if string.find(screenName, pat, 1, true) then
+                hookCtx:Return()
+                return
+            end
+        end
+    end
+
+    -- ── Ẩn RIÊNG từng node (theo VEXT ui-disabling sample) ──────────────
+    -- Clone screen, erase node trong Config.SuppressNodes, rồi Pass(clone).
+    -- Giữ nguyên node còn lại (Ammo/Health bị xoá nhưng Hitindicator… vẫn sống).
+    -- Dùng cho screen HUD NỀN (không thể Return vì sẽ giết ESC menu) — chỉ xoá node lẻ.
     local nodesToRemove = screenName ~= nil and Config.SuppressNodes[screenName] or nil
     if nodesToRemove ~= nil and screen ~= nil then
         local clone       = screen:Clone(screen.instanceGuid)
@@ -26,22 +43,11 @@ Hooks:Install('UI:PushScreen', 100, function(hookCtx, screen, priority, parentGr
         return
     end
 
-    -- Ẩn NGUYÊN screen HUD gốc theo Config.SuppressScreens (phương án blunt).
+    -- Ẩn NGUYÊN screen HUD gốc theo Config.SuppressScreens (phương án blunt, dự phòng).
     -- KHÔNG Return() — sẽ cắt pipeline push và làm mất luôn ESC menu (chung screen graph).
     -- Cho push bình thường rồi pop ngay → toàn bộ node trong screen biến mất, menu vẫn sống.
-    local suppressWhole = (screenName ~= nil and Config.SuppressScreens[screenName] == true)
-
-    -- Hoặc khớp substring (VD mọi biến thể *Scoreboard*).
-    if not suppressWhole and screenName ~= nil and Config.SuppressScreenContains ~= nil then
-        for _, pat in ipairs(Config.SuppressScreenContains) do
-            if string.find(screenName, pat, 1, true) then
-                suppressWhole = true
-                break
-            end
-        end
-    end
-
-    if suppressWhole then
+    -- ⚠️ Cách này gây flick 1 frame + có thể pop trượt → ưu tiên clone+erase ở trên.
+    if screenName ~= nil and Config.SuppressScreens[screenName] == true then
         hookCtx:Pass(screen, priority, parentGraph, stateNodeGuid)
         if ClientUtils ~= nil then
             ClientUtils:PopScreen(1)

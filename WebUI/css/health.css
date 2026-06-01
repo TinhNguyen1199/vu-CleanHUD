@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════
    CleanHUD — Health / Damage Vignette
-   NOTE: px only — vh = 0 in Gameface
+   RESPONSIVE rem (= px/100, mốc 1080p). Vignette dùng % nên vốn đã full-screen.
 ════════════════════════════════════════════ */
 
 /* ── Damage vignette (steady) ────────────── */
@@ -44,8 +44,8 @@
 /* ── Health number — góc dưới trái ───────── */
 #health {
   position: fixed;
-  left: 16px;
-  bottom: 10px;
+  left: 0.16rem;
+  bottom: 0.1rem;
   display: none;
   flex-direction: row;
   align-items: baseline;
@@ -59,19 +59,19 @@
 
 #health-value {
   font-family: 'Rajdhani', sans-serif;
-  font-size: 34px;
+  font-size: 0.34rem;
   font-weight: 700;
   line-height: 1;
   color: #ffffff;
-  letter-spacing: -1px;
+  letter-spacing: -0.01rem;
 }
 
 #health-label {
   font-family: 'ShareTechMono', monospace;
-  font-size: 11px;
-  letter-spacing: 2px;
+  font-size: 0.11rem;
+  letter-spacing: 0.02rem;
   color: rgba(255,255,255,0.4);
-  padding-left: 6px;
+  padding-left: 0.06rem;
 }
 
 /* ── Low HP: số chuyển đỏ ─────────────────── */

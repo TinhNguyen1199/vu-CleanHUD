@@ -46,12 +46,13 @@ var Scoreboard = (function () {
     }
 
     function show() {
-        if (!elWrap) return;
-        if (lastData) render(lastData);   // render mới nhất ngay trước khi mở
+        if (!elWrap || isVisible()) return;   // idempotent: đã mở thì KHÔNG render lại
+        if (lastData) render(lastData);        // render mới nhất ngay trước khi mở
         elWrap.className = 'visible';
     }
     function hide() {
-        if (elWrap) elWrap.className = '';
+        if (!elWrap || !isVisible()) return;   // idempotent: đã ẩn thì thôi
+        elWrap.className = '';
     }
 
     /* ── helpers ─────────────────────────────── */

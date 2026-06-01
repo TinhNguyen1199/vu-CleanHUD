@@ -1,389 +1,359 @@
 /* ════════════════════════════════════════════
-   CleanHUD — Scoreboard
-   Port từ preview-scoreboard.html v0.4 (Military Dark).
-   Gameface adapts:
-     • 'Share Tech Mono' → 'ShareTechMono' (local @font-face)
-     • bỏ emoji cờ (Gameface không render color-emoji) → dùng tag US/RU
-     • bỏ body background/scanline/noise của preview (HUD phải trong suốt)
-     • căn giữa bằng left:50% + margin-left (KHÔNG dùng transform — transform
-       để dành cho animation show/hide)
-   ⚠️ VERIFY trong Gameface: flexbox `gap` + `backdrop-filter` (degrade nhẹ
-      nếu không hỗ trợ: mất khoảng cách / mất blur, layout vẫn đứng).
+   CleanHUD — Scoreboard (responsive rem, 2026-06-01)
+   RESPONSIVE: scale toàn UI theo chiều cao màn (nguyên lý VU docs), mốc 1080p.
+   Gameface bản này vh=0 → dùng rem thay vh. root font-size do JS Scale.apply()
+   đặt = (screenH/1080)*100 px (xem js/scale.js + base.css + ext/client/__init__).
+   ⇒ Quy đổi: rem = px / 100.   (16px → 0.16rem ; 980px → 9.8rem)
+   Ngoại lệ giữ px: border 1px/2px (hairline) + viền text-shadow 1px (crisp).
+
+   ⚠️ Font: chỉ weight có thật (Rajdhani ≤700, ShareTechMono =400) → tránh faux-bold.
+      KHÔNG backdrop-filter / transform:scale / antialiased.
+   ⚠️ Mọi sửa file này PHẢI recompile ui.vuic (vuicc.exe) + sync cache client.
 ════════════════════════════════════════════ */
 
 /* ── Wrapper: vị trí + animation show/hide ───────────────── */
 #sb-wrap {
   position: fixed;
-  top: 56px;
+  top: 0.56rem;                 /* 56px */
   left: 50%;
-  margin-left: -490px;   /* nửa của width 980 → căn giữa */
-  width: 980px;
+  margin-left: -4.9rem;         /* -490px (nửa width) → căn giữa */
+  width: 9.8rem;                /* 980px */
   display: flex;
   flex-direction: column;
   align-items: center;
   z-index: 95;
-  /* hidden state */
   opacity: 0;
-  transform: translateY(-14px) scaleY(0.96);
-  transform-origin: top center;
+  transform: translateY(-0.1rem);    /* -10px, chỉ translateY (không scale) */
   pointer-events: none;
   transition:
-    opacity   0.10s cubic-bezier(0.0, 0.0, 0.2, 1),
-    transform 0.12s cubic-bezier(0.0, 0.0, 0.2, 1);
+    opacity   0.10s cubic-bezier(0, 0, 0.2, 1),
+    transform 0.12s cubic-bezier(0, 0, 0.2, 1);
 }
 #sb-wrap.visible {
   opacity: 1;
-  transform: translateY(0) scaleY(1);
-  pointer-events: none;   /* HUD không nhận input */
+  transform: none;
   transition:
-    opacity   0.08s cubic-bezier(0.0, 0.0, 0.2, 1),
-    transform 0.10s cubic-bezier(0.34, 1.45, 0.64, 1);
+    opacity   0.08s cubic-bezier(0, 0, 0.2, 1),
+    transform 0.10s cubic-bezier(0, 0, 0.2, 1);
 }
 
 /* ── Shell ───────────────────────────────────────────────── */
 .scoreboard {
   width: 100%;
   position: relative;
-  background: transparent;
-  border: 1px solid rgba(255,255,255,0.09);
-  box-shadow:
-    0 0 0 1px rgba(0,0,0,0.25),
-    0 24px 60px rgba(0,0,0,0.45);
+  background: #0a0d12;
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 0.24rem 0.6rem rgba(0,0,0,0.6);    /* 0 24px 60px */
 }
 .scoreboard::before,
 .scoreboard::after {
   content: '';
   position: absolute;
-  width: 20px; height: 20px;
-  border-color: rgba(255,255,255,0.22);
+  width: 0.2rem; height: 0.2rem;     /* 20px */
+  border-color: rgba(255,255,255,0.28);
   border-style: solid;
   z-index: 2;
   pointer-events: none;
 }
-.scoreboard::before { top: -1px; left: -1px;    border-width: 2px 0 0 2px; }
-.scoreboard::after  { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+.scoreboard::before { top: -1px; left: -1px;     border-width: 2px 0 0 2px; }
+.scoreboard::after  { bottom: -1px; right: -1px;  border-width: 0 2px 2px 0; }
 
 /* ── Header ──────────────────────────────────────────────── */
 .sb-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 20px;
-  background: rgba(0,0,0,0.55);
-  border-bottom: 1px solid rgba(255,255,255,0.07);
-  backdrop-filter: blur(12px);
+  padding: 0.1rem 0.2rem;            /* 10px 20px */
+  background: #0e1118;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
 }
-.sb-header-left { display: flex; align-items: center; gap: 10px; }
+/* Gameface KHÔNG hỗ trợ flexbox gap → dùng margin cho mọi khoảng cách. */
+.sb-header-left { display: flex; align-items: center; }
 .sb-map-badge {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 2.5px;
-  text-transform: uppercase;
-  color: rgba(255,255,255,0.88);
-  background: rgba(255,255,255,0.08);
-  border: 1px solid rgba(255,255,255,0.12);
-  padding: 3px 10px 2px;
-  border-radius: 2px;
+  font-size: 0.11rem; font-weight: 700;          /* 11px */
+  letter-spacing: 0.025rem; text-transform: uppercase;
+  color: #ffffff;
+  background: rgba(255,255,255,0.10);
+  border: 1px solid rgba(255,255,255,0.16);
+  padding: 0.03rem 0.1rem 0.02rem;               /* 3px 10px 2px */
+  border-radius: 0.02rem;
+  margin-right: 0.12rem;                          /* thay gap: tách khỏi mode */
 }
 .sb-mode {
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: rgba(255,255,255,0.28);
+  font-size: 0.11rem; font-weight: 600;
+  letter-spacing: 0.02rem; text-transform: uppercase;
+  color: #6f7c8f;
 }
 .sb-header-right { display: flex; align-items: center; }
 .sb-round {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: rgba(255,255,255,0.3);
+  font-size: 0.11rem; font-weight: 700;
+  letter-spacing: 0.02rem; text-transform: uppercase;
+  color: #8b97a9;
 }
 
 /* ── Tickets ─────────────────────────────────────────────── */
 .sb-tickets {
   display: flex;
   align-items: center;
-  height: 72px;
-  border-bottom: 1px solid rgba(255,255,255,0.07);
+  height: 0.72rem;                   /* 72px */
+  border-bottom: 1px solid rgba(255,255,255,0.08);
   position: relative;
   overflow: hidden;
-  backdrop-filter: blur(10px);
-  background: rgba(0,0,0,0.5);
+  background: #0c0f15;
 }
 .sb-tickets::before {
   content: '';
   position: absolute;
   left: 0; top: 0; bottom: 0; width: 45%;
-  background: linear-gradient(90deg, rgba(41,98,162,0.18) 0%, transparent 100%);
+  background: linear-gradient(90deg, rgba(41,98,162,0.22) 0%, transparent 100%);
   pointer-events: none;
 }
 .sb-tickets::after {
   content: '';
   position: absolute;
   right: 0; top: 0; bottom: 0; width: 45%;
-  background: linear-gradient(270deg, rgba(162,41,41,0.16) 0%, transparent 100%);
+  background: linear-gradient(270deg, rgba(162,41,41,0.20) 0%, transparent 100%);
   pointer-events: none;
 }
 .ticket-side {
   flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 0 24px;
-  position: relative;
-  z-index: 1;
+  display: flex; align-items: center;
+  padding: 0 0.24rem;                                 /* 0 24px */
+  position: relative; z-index: 1;
 }
 .ticket-side.ru { flex-direction: row-reverse; }
+/* thay gap: tách emblem (US/RU tag) khỏi cụm số tickets — đúng cho cả row-reverse */
+.ticket-side.us .team-emblem { margin-right: 0.16rem; }
+.ticket-side.ru .team-emblem { margin-left: 0.16rem; }
 
 .team-emblem { display: flex; flex-direction: column; align-items: center; }
 .team-tag {
-  font-size: 16px; font-weight: 700;
-  letter-spacing: 2px; text-transform: uppercase;
+  font-size: 0.17rem; font-weight: 700;               /* 17px */
+  letter-spacing: 0.02rem; text-transform: uppercase;
 }
-.ticket-side.us .team-tag { color: #7bbeff; }
-.ticket-side.ru .team-tag { color: #ff8888; }
+.ticket-side.us .team-tag { color: #8ec8ff; }
+.ticket-side.ru .team-tag { color: #ff9a9a; }
 
-.team-data { display: flex; flex-direction: column; gap: 3px; }
+.team-data { display: flex; flex-direction: column; }
 .ticket-side.ru .team-data { align-items: flex-end; }
 .team-fullname {
-  font-size: 11px; font-weight: 700;
-  letter-spacing: 2.5px; text-transform: uppercase;
+  font-size: 0.12rem; font-weight: 700;               /* 12px */
+  letter-spacing: 0.025rem; text-transform: uppercase;
+  margin-bottom: 0.04rem;                             /* thay gap */
 }
-.ticket-side.us .team-fullname { color: #7bbeff; }
-.ticket-side.ru .team-fullname { color: #ff8888; }
+.ticket-side.us .team-fullname { color: #8ec8ff; }
+.ticket-side.ru .team-fullname { color: #ff9a9a; }
 
-.ticket-num-row { display: flex; align-items: baseline; gap: 5px; }
+.ticket-num-row { display: flex; align-items: baseline; }
 .ticket-num {
-  font-family: 'ShareTechMono', monospace;
-  font-size: 30px; line-height: 1; letter-spacing: 1px;
+  font-family: 'ShareTechMono', monospace; font-weight: 400;
+  font-size: 0.32rem; line-height: 1; letter-spacing: 0.01rem;   /* 32px */
+  margin-right: 0.06rem;                              /* thay gap: tách số ↔ "tickets" */
 }
-.ticket-side.us .ticket-num { color: #b8d8ff; text-shadow: 0 0 20px rgba(74,158,255,0.35); }
-.ticket-side.ru .ticket-num { color: #ffbbbb; text-shadow: 0 0 20px rgba(255,80,80,0.30); }
+.ticket-side.us .ticket-num { color: #cfe6ff; }
+.ticket-side.ru .ticket-num { color: #ffcfcf; }
 .ticket-label {
-  font-size: 9px; font-weight: 700;
-  letter-spacing: 2px; text-transform: uppercase;
-  color: rgba(255,255,255,0.2);
-  padding-bottom: 3px;
+  font-size: 0.09rem; font-weight: 700;               /* 9px */
+  letter-spacing: 0.02rem; text-transform: uppercase;
+  color: #5b6677;
+  padding-bottom: 0.03rem;
 }
 
 .ticket-center {
-  width: 200px; flex-shrink: 0;
+  width: 2rem; flex-shrink: 0;                        /* 200px */
   display: flex; flex-direction: column;
-  align-items: center; gap: 6px;
+  align-items: center;
   position: relative; z-index: 1;
 }
 .ticket-vs-label {
-  font-size: 9px; font-weight: 700;
-  letter-spacing: 3px; text-transform: uppercase;
-  color: rgba(255,255,255,0.15);
+  font-size: 0.09rem; font-weight: 700;
+  letter-spacing: 0.03rem; text-transform: uppercase;
+  color: #525c6b;
+  margin-bottom: 0.07rem;                             /* thay gap */
 }
 .ticket-bar-outer {
-  width: 100%; height: 6px;
-  background: rgba(0,0,0,0.35);
-  border-radius: 3px;
-  border: 1px solid rgba(255,255,255,0.06);
+  width: 100%; height: 0.08rem;                       /* 8px */
+  background: rgba(0,0,0,0.5);
+  border-radius: 0.03rem;
+  border: 1px solid rgba(255,255,255,0.08);
   display: flex; overflow: hidden;
   position: relative;
+  margin-bottom: 0.06rem;                             /* thay gap (bar ↔ %) */
 }
 .ticket-fill-us {
   height: 100%;
   background: linear-gradient(90deg, #2a66b8, #5c9fe0);
-  border-radius: 3px 0 0 3px;
+  border-radius: 0.03rem 0 0 0.03rem;
   width: 50%;
-  position: relative;
-  box-shadow: 2px 0 8px rgba(74,158,255,0.5);
   transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.ticket-fill-us::after {
-  content: '';
-  position: absolute;
-  top: 0; left: -60%; width: 50%; height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
-  animation: sb-shimmer 2.5s infinite;
-}
-@keyframes sb-shimmer {
-  0%   { left: -60%; }
-  100% { left: 120%; }
 }
 .ticket-fill-ru {
   height: 100%;
   background: linear-gradient(90deg, #e05c5c, #b83030);
-  border-radius: 0 3px 3px 0;
+  border-radius: 0 0.03rem 0.03rem 0;
   width: 50%;
-  box-shadow: -2px 0 8px rgba(255,80,80,0.4);
   transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.ticket-sub {
-  display: flex; width: 100%;
-  justify-content: space-between;
-}
+.ticket-sub { display: flex; width: 100%; justify-content: space-between; }
 .ticket-sub span {
-  font-family: 'ShareTechMono', monospace;
-  font-size: 9px; color: rgba(255,255,255,0.2);
+  font-family: 'ShareTechMono', monospace; font-weight: 400;
+  font-size: 0.1rem; color: #6b7686;
 }
-/* shimmer chỉ chạy khi mở */
-#sb-wrap:not(.visible) .ticket-fill-us::after { animation: none; }
 
 /* ── Column headers ──────────────────────────────────────── */
 .sb-col-headers {
   display: flex;
-  border-bottom: 1px solid rgba(255,255,255,0.06);
-  background: rgba(0,0,0,0.4);
-  backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+  background: #11151c;
 }
-.col-hd {
-  flex: 1; display: flex; align-items: center;
-  padding: 5px 14px;
-}
-.col-hd + .col-hd { border-left: 1px solid rgba(255,255,255,0.05); }
+/* BFV-style: vạch màu phe trên đầu mỗi cột */
+.col-hd { flex: 1; display: flex; align-items: center; padding: 0.06rem 0.14rem; border-top: 2px solid transparent; }
+.col-hd.us { border-top-color: #3d7fd6; }
+.col-hd.ru { border-top-color: #d64646; }
+.col-hd + .col-hd { border-left: 1px solid rgba(255,255,255,0.06); }
 .ch {
-  font-size: 9px; font-weight: 700;
-  letter-spacing: 2px; text-transform: uppercase;
-  color: rgba(255,255,255,0.20); text-align: center;
-  flex-shrink: 0;
+  font-size: 0.1rem; font-weight: 700;                /* 10px */
+  letter-spacing: 0.02rem; text-transform: uppercase;
+  color: #aab4c4;
+  text-align: center; flex-shrink: 0;
 }
-.ch.c-rank  { width: 28px; }
-.ch.c-name  { flex: 1; text-align: left; padding-left: 6px; }
-.ch.c-score { width: 58px; }
-.ch.c-k     { width: 36px; }
-.ch.c-d     { width: 36px; }
-.ch.c-kd    { width: 46px; }
-.ch.c-ping  { width: 48px; }
+.ch.c-rank  { width: 0.28rem; }                       /* 28px */
+.ch.c-name  { flex: 1; text-align: left; padding-left: 0.06rem; }
+.ch.c-score { width: 0.58rem; }                       /* 58px */
+.ch.c-k     { width: 0.36rem; }                       /* 36px */
+.ch.c-d     { width: 0.36rem; }
+.ch.c-kd    { width: 0.46rem; }                       /* 46px */
+.ch.c-ping  { width: 0.48rem; }                       /* 48px */
 
 /* ── Player lists ────────────────────────────────────────── */
 .sb-body { display: flex; }
-.team-list { flex: 1; background: rgba(0,0,0,0.42); }
-.team-list + .team-list { border-left: 1px solid rgba(255,255,255,0.05); }
+.team-list { flex: 1; background: #0a0d12; }
+.team-list + .team-list { border-left: 1px solid rgba(255,255,255,0.08); }
 
 .pr {
   display: flex; align-items: center;
-  height: 33px; padding: 0 14px;
-  border-bottom: 1px solid rgba(255,255,255,0.03);
+  height: 0.38rem; padding: 0 0.14rem;                /* 38px ; 0 14px */
+  border-bottom: 1px solid rgba(255,255,255,0.05);
   position: relative;
-  background: rgba(255,255,255,0.022);
+  background: #0a0d12;
 }
-.pr::after {
-  content: '';
-  position: absolute;
-  left: 0; right: 0; top: 0; height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
-  pointer-events: none;
-}
-.pr.rank-1 {
-  background: rgba(255,195,50,0.06);
-  border-bottom-color: rgba(255,195,50,0.08);
-}
-.pr.rank-1::after { background: linear-gradient(90deg, transparent, rgba(255,195,50,0.12), transparent); }
-.pr.rank-2 { background: rgba(190,200,215,0.04); }
-.pr.rank-3 { background: rgba(180,115,55,0.04); }
+.pr:nth-child(even) { background: #11161e; }
 
-.pr.me {
-  background: rgba(255,215,60,0.07);
-  border-bottom-color: rgba(255,215,60,0.10);
-}
+.pr.rank-1 { background: #2a2410; }
+.pr.rank-2 { background: #1a1e26; }
+.pr.rank-3 { background: #241a12; }
+.pr.me     { background: #2c2710; }
 .pr.me::before {
   content: '';
   position: absolute;
-  left: 0; top: 0; bottom: 0; width: 2px;
-  background: linear-gradient(180deg, transparent, #ffd84a, transparent);
+  left: 0; top: 0; bottom: 0; width: 0.03rem;         /* 3px */
+  background: #ffd84a;
 }
-.pr.me::after { background: linear-gradient(90deg, transparent, rgba(255,215,60,0.10), transparent); }
-.pr.dead { opacity: 0.32; }
+.pr.dead { opacity: 0.4; }
 
-.c { flex-shrink: 0; }
+/* ── Cells: chữ sắc + viền tối 1px quanh chữ (giữ px cho crisp) ── */
+.c {
+  flex-shrink: 0;
+  text-shadow:
+    -1px -1px 0 #000, 1px -1px 0 #000,
+    -1px  1px 0 #000, 1px  1px 0 #000,
+     0   -1px 0 #000, 0    1px 0 #000,
+    -1px  0   0 #000, 1px  0   0 #000;
+}
 .c-rank {
-  width: 28px; text-align: center;
-  font-family: 'ShareTechMono', monospace;
-  font-size: 10px; color: rgba(255,255,255,0.22);
+  width: 0.28rem; text-align: center;                 /* 28px */
+  font-family: 'ShareTechMono', monospace; font-weight: 400;
+  font-size: 0.12rem; color: #aab4c4;                 /* 12px */
 }
-.pr.rank-1 .c-rank { color: #ffc83a; font-size: 11px; }
-.pr.rank-2 .c-rank { color: #b8c4d4; }
-.pr.rank-3 .c-rank { color: #c8905a; }
+.pr.rank-1 .c-rank { color: #ffce4a; font-size: 0.13rem; }   /* 13px */
+.pr.rank-2 .c-rank { color: #e6edf6; }
+.pr.rank-3 .c-rank { color: #e6ab72; }
+
 .c-name {
-  flex: 1; padding: 0 8px 0 6px;
-  font-size: 13.5px; font-weight: 600;
-  letter-spacing: 0.2px;
+  flex: 1; padding: 0 0.08rem 0 0.06rem;              /* 0 8px 0 6px */
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.16rem; font-weight: 700;               /* 16px, Bold thật */
+  letter-spacing: 0.004rem;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  color: rgba(255,255,255,0.80);
+  color: #ffffff;
 }
-.pr.me .c-name { color: #ffd84a; }
+.pr.me .c-name { color: #ffe066; }
+
 .c-score {
-  width: 58px; text-align: center;
-  font-family: 'ShareTechMono', monospace;
-  font-size: 13px; color: rgba(255,255,255,0.72);
+  width: 0.58rem; text-align: center;                 /* 58px */
+  font-family: 'ShareTechMono', monospace; font-weight: 400;
+  font-size: 0.16rem; color: #ffffff;                 /* 16px */
 }
 .c-k {
-  width: 36px; text-align: center;
-  font-family: 'ShareTechMono', monospace;
-  font-size: 12px; color: rgba(255,255,255,0.50);
+  width: 0.36rem; text-align: center;                 /* 36px */
+  font-family: 'ShareTechMono', monospace; font-weight: 400;
+  font-size: 0.14rem; color: #6be38a;                 /* 14px */
 }
 .c-d {
-  width: 36px; text-align: center;
-  font-family: 'ShareTechMono', monospace;
-  font-size: 12px; color: rgba(255,255,255,0.32);
+  width: 0.36rem; text-align: center;
+  font-family: 'ShareTechMono', monospace; font-weight: 400;
+  font-size: 0.14rem; color: #ff8a8a;
 }
 .c-kd {
-  width: 46px; text-align: center;
-  font-family: 'ShareTechMono', monospace;
-  font-size: 11px; color: rgba(255,255,255,0.26);
+  width: 0.46rem; text-align: center;                 /* 46px */
+  font-family: 'ShareTechMono', monospace; font-weight: 400;
+  font-size: 0.13rem; color: #ffd15a;                 /* 13px */
 }
-.c-ping { width: 48px; text-align: center; }
+.c-ping { width: 0.48rem; text-align: center; }       /* 48px */
 .ping {
-  font-family: 'ShareTechMono', monospace;
-  font-size: 11px; min-width: 36px; text-align: center;
-  padding: 1px 5px; border-radius: 2px;
+  font-family: 'ShareTechMono', monospace; font-weight: 400;
+  font-size: 0.12rem; min-width: 0.36rem; text-align: center;   /* 12px ; 36px */
+  padding: 0.01rem 0.05rem; border-radius: 0.02rem;
 }
-.ping.g { color: #6dcc88; background: rgba(109,204,136,0.10); border: 1px solid rgba(109,204,136,0.15); }
-.ping.m { color: #e8c060; background: rgba(232,192,96,0.10); border: 1px solid rgba(232,192,96,0.14); }
-.ping.b { color: #e87060; background: rgba(232,112,96,0.10); border: 1px solid rgba(232,112,96,0.14); }
+.ping.g { color: #74e08f; background: rgba(109,204,136,0.14); border: 1px solid rgba(109,204,136,0.22); }
+.ping.m { color: #f0cc6a; background: rgba(232,192,96,0.14);  border: 1px solid rgba(232,192,96,0.22); }
+.ping.b { color: #ff8474; background: rgba(232,112,96,0.14);  border: 1px solid rgba(232,112,96,0.22); }
 
 /* ── Footer ──────────────────────────────────────────────── */
 .sb-footer {
-  display: flex; align-items: center;
-  justify-content: space-between;
-  padding: 8px 20px;
-  background: rgba(0,0,0,0.55);
-  border-top: 1px solid rgba(255,255,255,0.06);
-  backdrop-filter: blur(10px);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.08rem 0.2rem;                            /* 8px 20px */
+  background: #0e1118;
+  border-top: 1px solid rgba(255,255,255,0.08);
 }
-.sb-footer-stats { display: flex; gap: 20px; }
-.footer-item { display: flex; align-items: center; gap: 6px; }
+.sb-footer-stats { display: flex; }
+.footer-item { display: flex; align-items: center; margin-right: 0.2rem; }
 .footer-label {
-  font-size: 9px; font-weight: 700;
-  letter-spacing: 2px; text-transform: uppercase;
-  color: rgba(255,255,255,0.16);
+  font-size: 0.09rem; font-weight: 700;               /* 9px */
+  letter-spacing: 0.02rem; text-transform: uppercase;
+  color: #5b6677;
+  margin-right: 0.06rem;                              /* thay gap (label ↔ val) */
 }
 .footer-val {
-  font-family: 'ShareTechMono', monospace;
-  font-size: 11px; color: rgba(255,255,255,0.38);
+  font-family: 'ShareTechMono', monospace; font-weight: 400;
+  font-size: 0.12rem; color: #aab4c4;                 /* 12px */
 }
 .sb-footer-hint {
-  display: flex; align-items: center; gap: 8px;
-  font-size: 9px; letter-spacing: 1.5px;
-  text-transform: uppercase; color: rgba(255,255,255,0.12);
+  display: flex; align-items: center;
+  font-size: 0.09rem; letter-spacing: 0.015rem;
+  text-transform: uppercase; color: #5b6677;
 }
 .sb-footer-hint kbd {
-  font-family: 'ShareTechMono', monospace;
-  font-size: 9px; color: rgba(255,255,255,0.25);
-  background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.10);
-  border-radius: 3px; padding: 1px 6px 0;
+  font-family: 'ShareTechMono', monospace; font-weight: 400;
+  font-size: 0.09rem; color: #c4ccd8;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 0.03rem; padding: 0.01rem 0.06rem 0;
+  margin-right: 0.08rem;                              /* thay gap (kbd ↔ chữ) */
 }
 
-/* ── Row stagger animation (chỉ khi mở) ──────────────────── */
-@keyframes sb-row-in    { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
-@keyframes sb-row-in-ru { from { opacity: 0; transform: translateX(8px);  } to { opacity: 1; transform: translateX(0); } }
+/* ── Row stagger animation (kết thúc ở translateX 0 = không transform) ── */
+@keyframes sb-row-in    { from { opacity: 0; transform: translateX(-0.08rem); } to { opacity: 1; transform: translateX(0); } }
+@keyframes sb-row-in-ru { from { opacity: 0; transform: translateX(0.08rem);  } to { opacity: 1; transform: translateX(0); } }
 #sb-wrap.visible .team-list.us .pr { animation: sb-row-in    0.10s cubic-bezier(0.22, 1, 0.36, 1) both; }
 #sb-wrap.visible .team-list.ru .pr { animation: sb-row-in-ru 0.10s cubic-bezier(0.22, 1, 0.36, 1) both; }
-#sb-wrap.visible .pr:nth-child(1)  { animation-delay: 0.03s; }
-#sb-wrap.visible .pr:nth-child(2)  { animation-delay: 0.05s; }
-#sb-wrap.visible .pr:nth-child(3)  { animation-delay: 0.07s; }
-#sb-wrap.visible .pr:nth-child(4)  { animation-delay: 0.09s; }
-#sb-wrap.visible .pr:nth-child(5)  { animation-delay: 0.11s; }
-#sb-wrap.visible .pr:nth-child(6)  { animation-delay: 0.13s; }
-#sb-wrap.visible .pr:nth-child(7)  { animation-delay: 0.15s; }
-#sb-wrap.visible .pr:nth-child(8)  { animation-delay: 0.17s; }
-#sb-wrap.visible .pr:nth-child(9)  { animation-delay: 0.19s; }
-#sb-wrap.visible .pr:nth-child(10) { animation-delay: 0.21s; }
+#sb-wrap.visible .pr:nth-child(1) { animation-delay: 0.03s; }
+#sb-wrap.visible .pr:nth-child(2) { animation-delay: 0.05s; }
+#sb-wrap.visible .pr:nth-child(3) { animation-delay: 0.07s; }
+#sb-wrap.visible .pr:nth-child(4) { animation-delay: 0.09s; }
+#sb-wrap.visible .pr:nth-child(5) { animation-delay: 0.11s; }
+#sb-wrap.visible .pr:nth-child(6) { animation-delay: 0.13s; }
+#sb-wrap.visible .pr:nth-child(7) { animation-delay: 0.15s; }
+#sb-wrap.visible .pr:nth-child(8) { animation-delay: 0.17s; }
+#sb-wrap.visible .pr:nth-child(9) { animation-delay: 0.19s; }
+#sb-wrap.visible .pr:nth-child(10){ animation-delay: 0.21s; }

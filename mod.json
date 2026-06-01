@@ -1,7 +1,7 @@
 {
   "Name": "CleanHUD",
   "Authors": ["Tinh Nguyen"],
-  "Version": "0.1.0",
+  "Version": "0.1.2",
   "Description": "Clean, minimal HUD replacement for Battlefield 3 / Venice Unleashed",
   "HasVeniceEXT": true,
   "HasWebUI": true

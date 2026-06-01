@@ -4,7 +4,9 @@
      ❌ No CSS Grid, no display:inline-block
      ❌ No CSS variables inside shorthand
      ❌ No :nth-last-child
-     ✅ Flexbox, vh units, CSS variables (riêng từng property)
+     ❌ flexbox `gap` KHÔNG chạy → dùng margin
+     ❌ `vh`/`vw` = 0 → responsive bằng rem + JS root font-size (xem scale.js)
+     ✅ Flexbox (không gap), rem, margin/padding, CSS variables (riêng từng property)
 ════════════════════════════════════════════ */
 
 /* Fonts — cần file .ttf trong assets/fonts/
@@ -53,3 +55,9 @@ html, body {
   /* Chặn text selection trong game */
   user-select: none;
 }
+
+/* ── Responsive baseline ──────────────────────────────────────────
+   rem = px / 100. Root = 100px @ mốc 1080p (JS Scale.apply() ghi đè theo
+   chiều cao màn thật). Nếu JS không chạy → vẫn đúng ở 1080p.
+   (vh=0 trong Gameface bản này nên dùng rem thay vh.) */
+html { font-size: 100px; }
